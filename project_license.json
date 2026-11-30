@@ -1,5 +1,20 @@
 {
-  "license": "MIT",
+  "license": "LicenseRef-Nomisma-Labs-Proprietary",
   "copyright": "2026 Alexey Tkachenko",
-  "mit_files": []
+  "mit_files": [
+    ".gitignore",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CLAUDE.md",
+    "CMakeLists.txt",
+    "CMakePresets.json",
+    "README.md",
+    "apps/CMakeLists.txt",
+    "apps/sandbox/CMakeLists.txt",
+    "docs/README.md",
+    "src/CMakeLists.txt",
+    "tests/CMakeLists.txt",
+    "tests/integration/CMakeLists.txt",
+    "tests/unit/CMakeLists.txt"
+  ]
 }
