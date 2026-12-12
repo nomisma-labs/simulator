@@ -10,12 +10,12 @@ to select one explicitly; `--help` lists the discovered names. For a personal pr
 matching build and test entries that reference its configure preset. CMake checks the compiler
 and generator from the preset rather than bootstrap guessing them from its name.
 Each run deletes only the selected build directories and previous `build/bootstrap/` logs.
-A `dev` build runs the fast tests; the other presets run every test ([Tests](#tests)).
+A `dev` build runs the fast tests; the other presets run every test ([Tests][tests]).
 Python compatibility/imports, headers and formatting are always checked; naming is included when
 `clang` is selected. A failed check returns a nonzero exit code. Invalid arguments
-are rejected before cleanup. Bootstrap also enables the [git hooks](#git-hooks) for the clone.
+are rejected before cleanup. Bootstrap also enables the [git hooks][git-hooks] for the clone.
 Bootstrap also reports git submodules recorded at an older release than their upstream's newest
-([Dependencies](#dependencies)). In cmake_template, a last step runs `tools/toolchain_updates.py`,
+([Dependencies][dependencies]). In cmake_template, a last step runs `tools/toolchain_updates.py`,
 which reports compilers, Catch2 and CMake newer than the repo uses; other repos don't have it.
 
 Each step reports `PASS`, `FAIL`, `SKIP` or `NOTE`, then a summary and next steps; independent
@@ -62,7 +62,7 @@ scripts name them explicitly. The installed GCC package is a development snapsho
 a final GCC 16 release. The CI image installs the same tools from Ubuntu packages; package
 revisions without explicit pins are resolved when the image is built.
 
-Ubuntu packages an older CMake, so CMake comes from [Kitware's apt repository](https://apt.kitware.com).
+Ubuntu packages an older CMake, so CMake comes from [Kitware's apt repository][kitware].
 To add it to a machine, install its key, then the repository; the `kitware-archive-keyring`
 package keeps the key current from then on:
 
@@ -107,7 +107,7 @@ same formatter from PyPI as `clang-format`; set `CLANG_FORMAT=clang-format` for 
 
 Ordinary C++ builds and repository scripts need no third-party Python packages or virtual environment.
 Python 3.10 is the minimum because the scripts use annotations such as `str | None`;
-the current local version is recorded in [Toolchain](#toolchain).
+the current local version is recorded in [Toolchain][toolchain].
 
 `python3 tools/kit/checks/python.py` checks the interpreter version, compiles repository Python
 scripts in memory, and checks their imported modules. It discovers tracked and unignored new
@@ -138,7 +138,7 @@ Packaging is tested on Ubuntu 26.04 with GCC 16 and CPython 3.14.4. A wheel is b
 environment, with no claim of compatibility across Linux distributions or Python versions.
 Source and imported C++ module libraries must use the same tested compiler and compatible
 runtime. Ordinary bootstrap builds do not install packaging dependencies. Add a package using
-the [Python package recipe](howto.md#a-python-package).
+the [Python package recipe][python-package].
 
 ## Presets
 
@@ -168,7 +168,7 @@ presets of its own under other names.
   misaligned access. It only checks code that tests run, so it finds more as tests grow.
   Library usage tests build their consumers with the same flags; GitHub CI doesn't run it.
 
-Executable names and package versions are recorded in [Toolchain](#toolchain). Current module
+Executable names and package versions are recorded in [Toolchain][toolchain]. Current module
 and sanitizer validation is recorded in `cmake_template/docs/lab/toolchain.md`;
 validate the supported presets when changing compiler versions.
 
@@ -232,7 +232,7 @@ then `cmake/kit/nom_kit.cmake` after it to set C++23 without compiler extensions
 kit. The pre-project entry point is also needed by outer source/package consumers.
 `api/` contains the helpers used by repositories, `deps/` contains dependency
 services, `internal/` contains implementation helpers, and `templates/` contains generic package
-metadata templates. See the [kit overview](../../cmake/kit/README.md) for short examples.
+metadata templates. See the [kit overview][kit] for short examples.
 
 The entry point provides:
 
@@ -295,7 +295,7 @@ Named modules are part of every Nomisma library build.
   `FetchContent_MakeAvailable(<name>)`. FetchContent keeps the first declaration of a name, so in a
   superbuild the outermost project must declare all shared pins before making any dependency
   available. Use consistent dependency names; version compatibility remains the system repo's
-  responsibility. See the [FetchContent documentation](https://cmake.org/cmake/help/latest/module/FetchContent.html).
+  responsibility. See the [FetchContent documentation][fetchcontent].
 - **Third-party code:** a submodule pinned to a release tag, handled case by case.
   - nlohmann_json: its own CMake project works as a subproject, so it is used as is (see
     cmake_template's top-level `CMakeLists.txt`). `JSON_Install` follows our install option, so an
@@ -322,7 +322,7 @@ Named modules are part of every Nomisma library build.
   git add external/nlohmann_json
   ```
 
-Adding one: [howto.md](howto.md#a-dependency).
+Adding one: [howto.md][dependency].
 
 ## App configuration collection
 
@@ -334,7 +334,7 @@ The staged folder is refreshed on each build, so deleted source files disappear 
 `<prefix>/config/<app-directory>/`. Build before installing so the collected files are current.
 App directory names must be unique within a combined build because they share `build/config/`.
 This step copies config files; it does not generate or load runtime configuration. See the
-[app recipe](howto.md#an-app).
+[app recipe][app].
 
 ## Modules
 
@@ -347,7 +347,7 @@ in interfaces or partitions; compiled definitions live in `.cpp` implementation 
 `module nom.<repo>;`. Apps and tests use `import nom.<repo>;`.
 
 Use `MODULES` in `nom_lib()` to declare interfaces and partitions, including for libraries
-consisting entirely of templates. The [module recipe](howto.md#a-module) shows the CMake and
+consisting entirely of templates. The [module recipe][module] shows the CMake and
 source layout.
 
 Standard-library modules use CMake 4.4 or newer, Ninja, GCC 16 or Clang 22, and installed standard-library
@@ -478,7 +478,7 @@ target_link_libraries(app PRIVATE nom::<project>)
 ```
 
 The consumer uses `import nom.<project>;` and the supported module-capable compiler, CMake and
-generator listed in [Toolchain](#toolchain).
+generator listed in [Toolchain][toolchain].
 
 ## Versioning
 
@@ -539,3 +539,15 @@ commit again. Naming needs a build, so it stays in bootstrap and CI.
 Hooks run only in clones that enable them, and `git commit --no-verify` skips them, so CI stays
 the check every change passes. To opt a clone out, point the setting elsewhere, for example
 `git config core.hooksPath .git/hooks`; bootstrap leaves it alone from then on.
+
+[tests]: #tests
+[git-hooks]: #git-hooks
+[dependencies]: #dependencies
+[kitware]: https://apt.kitware.com
+[toolchain]: #toolchain
+[python-package]: howto.md#a-python-package
+[kit]: ../../cmake/kit/README.md
+[fetchcontent]: https://cmake.org/cmake/help/latest/module/FetchContent.html
+[dependency]: howto.md#a-dependency
+[app]: howto.md#an-app
+[module]: howto.md#a-module

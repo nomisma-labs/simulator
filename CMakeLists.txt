@@ -16,6 +16,9 @@ nom_project_options()
 
 # Dependencies come from external/ submodules (docs/kit/howto.md#a-dependency). In a superbuild the
 # outermost FetchContent_Declare wins, so every repo shares one copy.
+nom_require_submodule(external/feed_handler)
+FetchContent_Declare(feed_handler SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/feed_handler)
+FetchContent_MakeAvailable(feed_handler)
 
 # Boost comes from system packages (docs/kit/build.md#dependencies).
 nom_find_boost()

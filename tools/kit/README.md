@@ -19,6 +19,10 @@ tools go in `tools/<repo>/`, outside the kit and without a layer directory.
 | `project_license.py` | reads the repository's license selection and preserves MIT toolchain notices |
 | `python_package_requirements.txt` | pinned tools for optional Python wheel builds |
 
-`./bootstrap.sh` and CI run the checks ([docs/kit/build.md](../../docs/kit/build.md#checks-and-ci)),
-and bootstrap enables the hooks for the clone ([git hooks](../../docs/kit/build.md#git-hooks)).
-[docs/kit/new_repo.md](../../docs/kit/new_repo.md#keeping-repos-in-sync) describes the sync.
+`./bootstrap.sh` and CI run the checks ([docs/kit/build.md][checks]),
+and bootstrap enables the hooks for the clone ([git hooks][git-hooks]).
+[docs/kit/new_repo.md][sync] describes the sync.
+
+[checks]: ../../docs/kit/build.md#checks-and-ci
+[git-hooks]: ../../docs/kit/build.md#git-hooks
+[sync]: ../../docs/kit/new_repo.md#keeping-repos-in-sync

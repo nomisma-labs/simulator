@@ -1,7 +1,7 @@
 # Conventions
 
 These conventions apply to every Nomisma repo from its first commit. This file is the canonical
-text; every repo's agent rules ([agents.md](agents.md)) link here.
+text; every repo's agent rules ([agents.md][agents]) link here.
 
 ## C++ identifiers
 
@@ -74,7 +74,7 @@ in each file that uses standard-library declarations. Keep macro-bearing standar
 for module units. Enable standard-library module detection before `project()` and opt each
 compiled consumer target in with `IMPORT_STD` in its kit helper call. For targets created
 outside the kit, use `nom_enable_std_modules(target)` after creating the target.
-See [build.md](build.md#modules) for the supported toolchain and consumer setup.
+See [build.md][modules] for the supported toolchain and consumer setup.
 
 ## CMake names
 
@@ -99,7 +99,7 @@ Target names are global in a superbuild, so every target carries its project's n
 | License header | `python3 tools/kit/checks/headers.py` | add the header below |
 
 The pre-commit hook runs the formatting and header checks on each commit's staged files
-([build.md](build.md#git-hooks)).
+([build.md][git-hooks]).
 
 Every source file (C++, CMake, Python, shell, YAML, Dockerfile) starts with, after an optional shebang:
 
@@ -112,4 +112,9 @@ using `#` instead of `//` where that is the comment syntax. This example is for 
 New project files use the copyright and license from `project_license.json`; copied kit and
 scaffold files retain MIT. The project terms are in `LICENSE`, and the kit's MIT notice is in
 `cmake/kit/LICENSE`. The checker verifies the selected license, including the staged policy
-when committing. See [license selection](new_repo.md#licensing).
+when committing. See [license selection][licensing].
+
+[agents]: agents.md
+[modules]: build.md#modules
+[git-hooks]: build.md#git-hooks
+[licensing]: new_repo.md#licensing

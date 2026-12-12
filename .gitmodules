@@ -1,0 +1,3 @@
+[submodule "external/feed_handler"]
+	path = external/feed_handler
+	url = ../feed_handler.git

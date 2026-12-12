@@ -4,8 +4,8 @@ Recipes for the usual changes. A new repo starts empty and grows through them; c
 example code (`src/example/`, `apps/hello/`, `tests/`) is the worked reference for each one.
 `<repo>` stands for the repo's name, the one in `project()`. Library sources go in `src/`
 in every repository. Docs remain in `docs/<repo>/` and tools in `tools/<repo>/`. Names follow
-[conventions.md](conventions.md), every new file starts with the SPDX header
-([conventions.md](conventions.md#enforcement)), and build commands are in [build.md](build.md).
+[conventions.md][conventions], every new file starts with the SPDX header
+([conventions.md][enforcement]), and build commands are in [build.md][build].
 
 ## A library
 
@@ -18,7 +18,7 @@ uses `find_package(cmake_template)` and links `nom::example`.
 
 1. Put the primary module interface in `src/<repo>/<repo>.cppm`. Define the public API there
    or in interface partitions (`<part>.cppm`); put compiled definitions in implementation units
-   (`<file>.cpp`). The [module recipe](#a-module) shows the source layout.
+   (`<file>.cpp`). The [module recipe][module] shows the source layout.
 2. Add `src/<repo>/CMakeLists.txt`:
    ```cmake
    nom_lib(<repo> IMPORT_STD
@@ -95,13 +95,13 @@ module declaration; apps and tests consume them with `import nom.<repo>;`.
    ```
 5. Put `import std;` after the named module declaration when using standard-library facilities,
    and pass `IMPORT_STD` to the target helper. Enable the pre-project
-   setup described in [build.md](build.md#modules). For macro-bearing or third-party includes,
+   setup described in [build.md][modules]. For macro-bearing or third-party includes,
    start with a global module fragment (`module;`, then the includes). Keep dependencies
    private when the API does not need their types: `src/example/settings.cpp` includes nlohmann
    privately and exports ordinary settings, parsing and serialization services through its
    interface partition. Macros remain in headers; include those before imports in consumers.
 
-More rules and dependency boundaries: [build.md](build.md#modules).
+More rules and dependency boundaries: [build.md][modules].
 
 ## An app
 
@@ -285,7 +285,7 @@ and packaging tools. Packaging does not choose or generate the Python API.
    copied template material. Use the selected Python minimum. The latter is a source requirement;
    native wheel tags still select the interpreter and platform actually built. The `nom_python`
    component is separate from the C++ SDK install and excluded from ordinary full installs.
-5. Initialize submodules, create the [packaging environment](build.md#native-python-wheels)
+5. Initialize submodules, create the [packaging environment][wheels]
    and build a wheel from the complete checkout. Add an integration test that installs the
    artifact into a clean environment and calls the underlying C++ API after making build-tree
    and original installed libraries unavailable. Test any bundled dependency chain as well.
@@ -342,9 +342,17 @@ stay in the clone; when one is worth sharing, commit it by force with `git add -
 
 ## A release
 
-See [build.md](build.md#versioning).
+See [build.md][versioning].
 
 Installed apps locate packaged shared libraries relative to their executable directory on
 Unix/macOS. Shared libraries locate sibling packaged libraries in the install library
 directory. These runtime paths follow GNUInstallDirs and remain valid when the complete
 install prefix is moved; system dependencies still need to be installed on the host.
+
+[conventions]: conventions.md
+[enforcement]: conventions.md#enforcement
+[build]: build.md
+[module]: #a-module
+[modules]: build.md#modules
+[wheels]: build.md#native-python-wheels
+[versioning]: build.md#versioning

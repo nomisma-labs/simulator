@@ -241,16 +241,25 @@ def project_version(clone: Path, commit: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.groups()) if version else (0, 0, 0)
 
 
+def changelog_excerpt(changelog: str, excerpt: str) -> str:
+    """Keep only the link definitions used by a new repo's changelog or an upgrade section."""
+    definition = re.compile(r"^\[([^\]\n]+)\]: .+$", re.MULTILINE)
+    excerpt = definition.sub("", excerpt).rstrip()
+    links = [m[0] for m in definition.finditer(changelog) if f"][{m[1]}]" in excerpt]
+    return excerpt + "\n\n" + "\n".join(links) if links else excerpt
+
+
 def upgrade_steps(clone: Path, base: str, target: str) -> list[tuple[str, str]]:
     """The `### Upgrade` sections of the template's changelog after base, up to target, oldest first."""
     first, last = project_version(clone, base), project_version(clone, target)
     steps = []
-    for section in re.split(r"^## \[", show(clone, target, "CHANGELOG.md") or "", flags=re.MULTILINE)[1:]:
+    changelog = show(clone, target, "CHANGELOG.md") or ""
+    for section in re.split(r"^## \[", changelog, flags=re.MULTILINE)[1:]:
         version, _, body = section.partition("]")
         if re.fullmatch(r"\d+\.\d+\.\d+", version) and first < tuple(map(int, version.split("."))) <= last:
             upgrade = re.search(r"^### Upgrade\n(.*?)(?=^##|\Z)", body, re.MULTILINE | re.DOTALL)
             if upgrade and upgrade[1].strip():
-                steps.append((version, upgrade[1].strip()))
+                steps.append((version, changelog_excerpt(changelog, upgrade[1].strip())))
     return steps[::-1]
 
 

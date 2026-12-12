@@ -16,9 +16,9 @@ repo's `AGENTS.md` imports it and adds the repo's own rules.
   A `dev` build leaves out the tests labeled `integration` and `kit`; the others run every test, in
   parallel through their presets, so `cmake --workflow --preset complete` checks a change fully.
   `complete` is Debug with every app; `nom_app(... BUILD_FOR dev ci)` limits normal build/install participation.
-  Details: [build.md](build.md).
+  Details: [build.md][build].
 - Native Python packaging is opt-in: use the pinned environment and wheel build commands in
-  [build.md](build.md#native-python-wheels). Ordinary C++ builds need no packaging tools.
+  [build.md][wheels]. Ordinary C++ builds need no packaging tools.
 
 ## Layout
 
@@ -33,36 +33,36 @@ repo's `AGENTS.md` imports it and adds the repo's own rules.
   Catch2 is found at the project root when tests are enabled, before code directories.
 - `tests/integration/`: library usage and installation checks, labeled `integration`.
 - `external/`: git submodules (third-party code pinned to release tags, and our own repos).
-- `cmake/kit/`: the shared CMake kit and presets ([cmake/kit/README.md](../../cmake/kit/README.md)).
+- `cmake/kit/`: the shared CMake kit and presets ([cmake/kit/README.md][cmake-kit]).
   Include `cmake/kit/std_modules.cmake` before the first `project()` enabling CXX when using
   `import std;`, then `cmake/kit/nom_kit.cmake` after `project()`.
   `CMakePresets.json` includes `cmake/kit/presets.json`.
-- `tools/kit/`: the shared checks and scripts ([tools/kit/README.md](../../tools/kit/README.md)).
-- `docs/kit/`: these shared docs ([docs/kit/README.md](README.md)).
+- `tools/kit/`: the shared checks and scripts ([tools/kit/README.md][tools-kit]).
+- `docs/kit/`: these shared docs ([docs/kit/README.md][docs-kit]).
 - A repo's own CMake files go in `cmake/<repo>/`, its tools in `tools/<repo>/`, and its docs
   in `docs/<repo>/`, outside the kits. Docs and tools have no additional layer directories.
 
 ## Adding code
 
-Follow [howto.md](howto.md): a library, a module, an app, a unit test suite, library usage integration tests,
+Follow [howto.md][guide]: a library, a module, an app, a unit test suite, library usage integration tests,
 a Python package, a dependency, an experiment.
 
 ## Rules
 
-- Follow [conventions.md](conventions.md): `snake_case` everywhere, `PascalCase` template
+- Follow [conventions.md][conventions]: `snake_case` everywhere, `PascalCase` template
   parameters, UPPER_CASE only for macros. `tools/kit/checks/naming.sh` enforces the naming.
 - C++ test sources use `*_test.cxx` in both unit and integration tests; regular sources use `.cpp`.
 - New project files use the SPDX copyright and license in `project_license.json`. Copied kit
   and scaffold files retain MIT. `python3 tools/kit/checks/headers.py` checks these boundaries;
-  see [license selection](new_repo.md#licensing).
+  see [license selection][licensing].
 - Format with `tools/kit/checks/format.sh --fix`.
 - Commits run the git hooks in `tools/kit/hooks/` once bootstrap has enabled them. Never skip them
   with `--no-verify`: fix what they report, stage the fixes and commit again. Commit messages carry
-  no `Co-Authored-By` trailers ([build.md](build.md#git-hooks)).
+  no `Co-Authored-By` trailers ([build.md][git-hooks]).
 - Add targets with the kit (`nom_lib`, `nom_app`, `nom_python_module`, `nom_c2test`), not raw CMake.
 - Public helpers respect the calling project's `nom_*` options. Keep guards around optional
   dependency discovery, direct `add_test()` calls, and commands modifying skipped targets or tests;
-  a helper call alone needs no repeated guard ([build.md](build.md#the-cmake-kit)).
+  a helper call alone needs no repeated guard ([build.md][kit]).
 - Python packaging mechanisms belong in the template; derived repos declare package metadata,
   bindings, dependencies and runtime libraries through the shared facilities.
 - Template-owned paths (`bootstrap.sh`, `cmake/kit/`, `tools/kit/`, `docs/kit/`, `.clang-format`,
@@ -77,6 +77,19 @@ a Python package, a dependency, an experiment.
   `nom_c2test`, or `nom_python_module`). Helpers handle disabled targets internally. Use
   `nom_enable_std_modules(target)` directly for targets created outside the kit, guarding
   optional targets when needed. Source/package consumers must enable detection before their
-  own `project()` too ([build.md](build.md#modules)).
-- The version lives only in `project()`; releases follow [build.md](build.md#versioning).
+  own `project()` too ([build.md][modules]).
+- The version lives only in `project()`; releases follow [build.md][versioning].
 - When you change behaviour that a doc describes, update the doc in the same change.
+
+[build]: build.md
+[wheels]: build.md#native-python-wheels
+[cmake-kit]: ../../cmake/kit/README.md
+[tools-kit]: ../../tools/kit/README.md
+[docs-kit]: README.md
+[guide]: howto.md
+[conventions]: conventions.md
+[licensing]: new_repo.md#licensing
+[git-hooks]: build.md#git-hooks
+[kit]: build.md#the-cmake-kit
+[modules]: build.md#modules
+[versioning]: build.md#versioning

@@ -23,7 +23,7 @@ feature, then emptied by `tools/init_project.py`.
    `ci` package public (the organization's Packages page → `ci` → Package settings → Change
    visibility). It holds only public tools, and a public image needs no per-repo access.
 5. Check that the template's `ci` workflow is green.
-6. Tag the first release, `v0.1.0` ([build.md](build.md#versioning)).
+6. Tag the first release, `v0.1.0` ([build.md][versioning]).
 
 ## Creating a repo
 
@@ -50,7 +50,7 @@ code instead of renaming it:
 - retains an empty `src/` source container, registered in the root `CMakeLists.txt`;
   put each library under `src/<component>/`;
 - retains optional Python packaging helpers and pinned build-tool requirements; generated repos
-  start without a Python package and add one using [howto.md](howto.md#a-python-package);
+  start without a Python package and add one using [howto.md][python-package];
 - deletes the lines and blocks the template marks as template-only;
 - sets the name and version `0.1.0` in `project()`; the options and the package name derive from it;
 - puts the name and a TODO description into `README.md` and `AGENTS.md`, and starts an empty
@@ -63,14 +63,14 @@ code instead of renaming it:
 
 It checks everything first and stops without changing anything if the repo doesn't look like a
 fresh copy of the template. `./bootstrap.sh` validates the initialized repo locally and enables
-its [git hooks](build.md#git-hooks); its regular `ci` workflow validates it on GitHub. The new
+its [git hooks][git-hooks]; its regular `ci` workflow validates it on GitHub. The new
 repo starts without example tests; add your own code and tests with the recipes in
-[howto.md](howto.md), then run bootstrap again.
+[howto.md][guide], then run bootstrap again.
 Define new Nomisma library APIs in named modules and import them in apps and tests.
 Keep macro headers and third-party dependency headers where needed.
 
 Each derived repo declares its dependencies in its own `.gitmodules`, CMake target setup and
-installed-package dependency lists. Follow the [dependency recipe](howto.md#a-dependency) in
+installed-package dependency lists. Follow the [dependency recipe][dependency] in
 the consuming repo. `cmake_template` supplies shared build mechanisms; it is not a registry of
 dependencies between derived repos.
 
@@ -107,7 +107,7 @@ For a repository whose own files still use the existing proprietary notice:
 
 Record any separately MIT-licensed, repository-owned files in `mit_files`. Review the project's
 actual `LICENSE` and source notices when selecting a different default; changing JSON alone
-does not perform relicensing. See the [license catalog](../../tools/kit/licenses/README.md).
+does not perform relicensing. See the [license catalog][licenses].
 
 ### Test creation locally
 
@@ -203,3 +203,10 @@ Python packaging follows the same boundary: synchronize the kit, tools and share
 then add repository-owned `pyproject.toml`, binding sources and target declarations. Keep the
 backend, environment and runtime-library installation mechanisms in the template; repositories
 declare their package names, dependencies and contents through those facilities.
+
+[versioning]: build.md#versioning
+[python-package]: howto.md#a-python-package
+[git-hooks]: build.md#git-hooks
+[guide]: howto.md
+[dependency]: howto.md#a-dependency
+[licenses]: ../../tools/kit/licenses/README.md
