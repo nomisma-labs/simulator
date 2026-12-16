@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Alexey Tkachenko
-# SPDX-License-Identifier: LicenseRef-Nomisma-Labs-Proprietary
+# SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 nom_lib(simulator IMPORT_STD
     MODULES simulator.cppm event_scheduler.cppm timer.cppm time_service.cppm orig_time_catcher.cppm
