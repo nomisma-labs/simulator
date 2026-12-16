@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: 2026 Alexey Tkachenko
+// SPDX-License-Identifier: LicenseRef-Nomisma-Labs-Proprietary
+
+module;
+
+#include <base/util/force_inline.h>
+
+export module nom.simulator:event_scheduler;
+
+import std;
+import nom.core;
+
+export namespace nom::sim
+{
+    class event_scheduler
+    {
+    public:
+        using slot_id = std::uint16_t;
+        using event_id = std::uint64_t;
+        using callback = std::function<void()>;
+
+        struct event
+        {
+            event_id id{};
+            std::unique_ptr<const callback> fn;
+            clock::time_point due_time{clock::time_point::max()};
+
+            NOM_FORCE_INLINE bool is_allocated() const noexcept
+            {
+                return id != 0; //...id == 0 only if gen count is also 0, but this is invalid
+            }
+
+            NOM_FORCE_INLINE bool is_armed() const noexcept
+            {
+                return due_time != clock::time_point::max();
+            }
+        };
+
+    private:
+        NOM_FORCE_INLINE auto* find_event(this auto& self, event_id id) noexcept
+        {
+            const auto sid = static_cast<slot_id>(id);
+            auto* ev = id != 0 && sid < self.events_.size() ? &self.events_[sid] : nullptr;
+            return ev && ev->id == id ? ev : nullptr;
+        }
+
+        NOM_FORCE_INLINE auto& require_event(this auto& self, event_id id)
+        {
+            auto* ev = self.find_event(id);
+            if (!ev)
+                throw std::runtime_error("Couldn't find event ID " + std::to_string(id) + " in slot " +
+                                         std::to_string(static_cast<slot_id>(id)));
+            return *ev;
+        }
+
+    public:
+        event_scheduler() = default;
+        event_scheduler(const event_scheduler&) = delete;
+        event_scheduler& operator=(const event_scheduler&) = delete;
+        event_scheduler(event_scheduler&&) = delete;
+        event_scheduler& operator=(event_scheduler&&) = delete;
+
+        NOM_FORCE_INLINE std::size_t size() const noexcept
+        {
+            return size_;
+        }
+
+        NOM_FORCE_INLINE const event& get_event(event_id id) const
+        {
+            return require_event(id);
+        }
+
+        event_id create_event();
+        bool delete_event(event_id id) noexcept;
+        void set_callback(event_id id, const callback& fn);
+
+        /**
+         * Both arm_at and arm_after replace any pending deadline for the same event.
+         * Before set_start_time, arm_at stores the absolute deadline, clamped to the epoch.
+         * Deadlines must fall within 2^48 - 1 microseconds of the simulation start.
+         * Absolute deadlines supplied before startup are checked when the start time is set.
+         * Overdue events fire at the start time or the current simulation time.
+         * Equal deadlines fire in ascending order of slot ID.
+         */
+        NOM_FORCE_INLINE clock::time_point arm_at(event_id id, clock::time_point due)
+        {
+            due = std::max(due, ts_);
+            if (due == clock::time_point::max())
+                throw std::runtime_error("Invalid event deadline");
+            arm(id, due);
+            return due;
+        }
+
+        /** Before set_start_time, store the negated delay in due_time and return a zero time point. */
+        NOM_FORCE_INLINE clock::time_point arm_after(event_id id, clock::duration delay)
+        {
+            if (delay < clock::duration::zero() || delay >= clock::time_point::max() - ts_)
+                throw std::runtime_error("Invalid event delay");
+            if (!is_started())
+            {
+                if (delay > trigger::max_offset)
+                    throw std::runtime_error("Event delay exceeds the scheduler time range");
+                arm(id, clock::time_point{-delay});
+                return {};
+            }
+            const auto due = ts_ + delay;
+            arm(id, due);
+            return due;
+        }
+
+        NOM_FORCE_INLINE bool cancel(event_id id) noexcept
+        {
+            auto* ev = find_event(id);
+            return ev && disarm(*ev);
+        }
+
+        void set_start_time(clock::time_point start);
+
+        /** Fire one event strictly before new_ts and return true, or advance to new_ts and return false. */
+        NOM_FORCE_INLINE bool update_time(clock::time_point new_ts)
+        {
+            if (active_callback_)
+                throw std::runtime_error("Cannot advance scheduler time during a callback");
+            if (!is_started())
+                throw std::runtime_error("Scheduler is not started");
+            if (new_ts < ts_)
+                throw std::runtime_error("Scheduler time cannot move backwards");
+            if (next_due_time() < new_ts)
+            {
+                dispatch_next();
+                return true;
+            }
+            ts_ = new_ts;
+            return false;
+        }
+
+        NOM_FORCE_INLINE clock::time_point current_time() const noexcept
+        {
+            return ts_;
+        }
+
+        NOM_FORCE_INLINE clock::time_point next_due_time() const noexcept
+        {
+            if (timeline_.empty())
+                return clock::time_point::max();
+            return timeline_.front().due_time(start_time_);
+        }
+
+        NOM_FORCE_INLINE bool is_started() const noexcept
+        {
+            return start_time_ != clock::time_point{};
+        }
+
+    private:
+        struct invocation
+        {
+            event_scheduler& scheduler;
+            event* restore_to;
+            std::unique_ptr<const callback> fn;
+
+            NOM_FORCE_INLINE ~invocation()
+            {
+                if (restore_to)
+                    restore_to->fn = std::move(fn);
+                else
+                    fn.reset();
+                scheduler.active_callback_ = nullptr;
+            }
+        };
+
+        static constexpr auto slot_id_bits = std::numeric_limits<slot_id>::digits;
+
+        /**
+         * The high 48 bits store microseconds since simulation start (about 8.92 years).
+         * The low 16 bits store the slot ID so unsigned comparison breaks ties by slot ID.
+         */
+        struct trigger
+        {
+            static constexpr clock::duration max_offset{std::numeric_limits<std::uint64_t>::max() >> slot_id_bits};
+
+            NOM_FORCE_INLINE trigger(clock::duration offset, event_scheduler::slot_id sid)
+            {
+                if (offset < clock::duration::zero() || offset > max_offset)
+                    throw std::runtime_error("Event deadline exceeds the scheduler time range");
+                value_ = (static_cast<std::uint64_t>(offset.count()) << slot_id_bits) | sid;
+            }
+
+            NOM_FORCE_INLINE clock::time_point due_time(clock::time_point start) const noexcept
+            {
+                return start + clock::duration{value_ >> slot_id_bits};
+            }
+
+            NOM_FORCE_INLINE event_scheduler::slot_id slot_id() const noexcept
+            {
+                return static_cast<event_scheduler::slot_id>(value_);
+            }
+
+            auto operator<=>(const trigger&) const = default;
+
+        private:
+            std::uint64_t value_;
+        };
+        static_assert(sizeof(trigger) == 8);
+
+        NOM_FORCE_INLINE void cancel_callback_restore(const event& ev) noexcept
+        {
+            // The slot can be reused before the original callback returns.
+            if (active_callback_ && active_callback_->restore_to == &ev)
+                active_callback_->restore_to = nullptr;
+        }
+
+        void dispatch_next();
+        void arm(event_id id, clock::time_point due);
+        bool disarm(event& ev) noexcept;
+
+        clock::time_point start_time_{};
+        clock::time_point ts_{};
+        std::deque<event> events_;
+        std::size_t size_{};
+        std::uint64_t gen_count_{};
+        std::vector<trigger> timeline_;
+        invocation* active_callback_{};
+    };
+} // namespace nom::sim

@@ -1,0 +1,17 @@
+{
+    "log": {
+        "level": "info"
+    },
+    "instruments": [
+        {
+            "symbol": "okx_spot.BTC-USDT",
+            "tick_size": 0.1,
+            "lot_size": 0.00000001,
+            "min_ord_size": 0.00001
+        }
+    ],
+    "file_feeder": {
+        "max_events": 20,
+        "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781"
+    }
+}

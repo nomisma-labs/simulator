@@ -20,9 +20,6 @@ nom_require_submodule(external/feed_handler)
 FetchContent_Declare(feed_handler SOURCE_DIR ${PROJECT_SOURCE_DIR}/external/feed_handler)
 FetchContent_MakeAvailable(feed_handler)
 
-# Boost comes from system packages (docs/kit/build.md#dependencies).
-nom_find_boost()
-
 # Discover Catch2 before any code directory can register an inline test suite.
 if(nom_build_tests)
     enable_testing()
