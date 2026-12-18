@@ -293,7 +293,7 @@ TEST_CASE("Self-deletion allows immediate slot reuse but cannot dispatch the new
     CHECK(scheduler.next_due_time() == no_deadline);
 }
 
-TEST_CASE("Callback replacement and rearming survive event storage and timeline growth")
+TEST_CASE("Callback replacement and rearming survive a full timeline")
 {
     event_scheduler scheduler;
     scheduler.set_start_time(start);
@@ -303,7 +303,7 @@ TEST_CASE("Callback replacement and rearming survive event storage and timeline 
     {
         scheduler.arm_after(id, 0us);
         scheduler.set_callback(id, [&] { ++calls; });
-        for (int i = 0; i < 64; ++i)
+        for (std::size_t i = 1; i < event_scheduler::max_events; ++i)
         {
             const auto other = scheduler.create_event();
             scheduler.arm_after(other, 2us);

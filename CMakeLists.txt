@@ -13,6 +13,7 @@ project(simulator
 
 include(cmake/kit/nom_kit.cmake)
 nom_project_options()
+nom_find_boost()
 
 if(nom_install)
     include(GNUInstallDirs)

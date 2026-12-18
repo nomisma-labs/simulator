@@ -4,6 +4,7 @@
 module;
 
 #include <base/util/force_inline.h>
+#include <cassert>
 
 export module nom.simulator:event_scheduler;
 
@@ -18,6 +19,9 @@ export namespace nom::sim
         using slot_id = std::uint16_t;
         using event_id = std::uint64_t;
         using callback = std::function<void()>;
+
+        static constexpr std::size_t max_events = 128;
+        static_assert(max_events > 0 && max_events <= std::numeric_limits<slot_id>::max());
 
         struct event
         {
@@ -60,17 +64,17 @@ export namespace nom::sim
         event_scheduler(event_scheduler&&) = delete;
         event_scheduler& operator=(event_scheduler&&) = delete;
 
-        NOM_FORCE_INLINE std::size_t size() const noexcept
+        [[nodiscard]] NOM_FORCE_INLINE std::size_t size() const noexcept
         {
             return size_;
         }
 
-        NOM_FORCE_INLINE const event& get_event(event_id id) const
+        [[nodiscard]] NOM_FORCE_INLINE const event& get_event(event_id id) const
         {
             return require_event(id);
         }
 
-        event_id create_event();
+        [[nodiscard]] event_id create_event();
         bool delete_event(event_id id) noexcept;
         void set_callback(event_id id, const callback& fn);
 
@@ -115,6 +119,14 @@ export namespace nom::sim
         }
 
         void set_start_time(clock::time_point start);
+        [[nodiscard]] NOM_FORCE_INLINE clock::time_point start_time() const noexcept
+        {
+            return start_time_;
+        }
+        [[nodiscard]] NOM_FORCE_INLINE bool is_started() const noexcept
+        {
+            return start_time_ != clock::time_point{};
+        }
 
         /** Fire one event strictly before new_ts and return true, or advance to new_ts and return false. */
         NOM_FORCE_INLINE bool update_time(clock::time_point new_ts)
@@ -134,21 +146,16 @@ export namespace nom::sim
             return false;
         }
 
-        NOM_FORCE_INLINE clock::time_point current_time() const noexcept
+        [[nodiscard]] NOM_FORCE_INLINE clock::time_point current_time() const noexcept
         {
             return ts_;
         }
 
-        NOM_FORCE_INLINE clock::time_point next_due_time() const noexcept
+        [[nodiscard]] NOM_FORCE_INLINE clock::time_point next_due_time() const noexcept
         {
             if (timeline_.empty())
                 return clock::time_point::max();
             return timeline_.front().due_time(start_time_);
-        }
-
-        NOM_FORCE_INLINE bool is_started() const noexcept
-        {
-            return start_time_ != clock::time_point{};
         }
 
     private:
@@ -180,7 +187,8 @@ export namespace nom::sim
 
             NOM_FORCE_INLINE trigger(clock::duration offset, event_scheduler::slot_id sid)
             {
-                if (offset < clock::duration::zero() || offset > max_offset)
+                assert(offset >= clock::duration::zero());
+                if (offset > max_offset)
                     throw std::runtime_error("Event deadline exceeds the scheduler time range");
                 value_ = (static_cast<std::uint64_t>(offset.count()) << slot_id_bits) | sid;
             }
@@ -215,7 +223,8 @@ export namespace nom::sim
 
         clock::time_point start_time_{};
         clock::time_point ts_{};
-        std::deque<event> events_;
+        std::array<event, max_events> events_{};
+        slot_id next_free_slot_{}; // One past the last allocated slot, or zero when empty.
         std::size_t size_{};
         std::uint64_t gen_count_{};
         std::vector<trigger> timeline_;

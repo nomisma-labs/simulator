@@ -217,7 +217,7 @@ TEST_CASE("Scheduler size counts allocated events across cancellation, deletion 
     CHECK(scheduler.size() == 0);
 
     const auto first = scheduler.create_event();
-    scheduler.create_event();
+    std::ignore = scheduler.create_event();
     scheduler.arm_after(first, 1us);
     REQUIRE(scheduler.cancel(first));
     CHECK(scheduler.size() == 2);
@@ -434,7 +434,7 @@ TEST_CASE("The no-deadline sentinel cannot be armed or reached by overflowing a 
     CHECK(scheduler.next_due_time() == no_deadline);
 }
 
-TEST_CASE("Growing the store during a callback preserves its mutable state across rearms")
+TEST_CASE("Filling the event slots during a callback preserves its mutable state across rearms")
 {
     event_scheduler scheduler;
     scheduler.set_start_time(start);
@@ -445,8 +445,8 @@ TEST_CASE("Growing the store during a callback preserves its mutable state acros
                            {
                                if (++count == 1)
                                {
-                                   for (int i = 0; i < 64; ++i)
-                                       scheduler.create_event();
+                                   for (std::size_t i = 1; i < event_scheduler::max_events; ++i)
+                                       std::ignore = scheduler.create_event();
                                    scheduler.arm_after(id, 1us);
                                    return;
                                }
@@ -516,7 +516,7 @@ TEST_CASE("A callback may replace itself or delete its event without restoring t
 TEST_CASE("Exhausting the slot space cannot overwrite a live event")
 {
     event_scheduler scheduler;
-    constexpr auto max_slot_id = std::numeric_limits<slot_id>::max();
+    constexpr auto max_slot_id = event_scheduler::max_events - 1;
     constexpr auto invalid = std::numeric_limits<event_scheduler::event_id>::max();
     CHECK_FALSE(scheduler.delete_event(invalid));
     CHECK_FALSE(scheduler.cancel(invalid));
@@ -524,7 +524,7 @@ TEST_CASE("Exhausting the slot space cannot overwrite a live event")
     const auto first = scheduler.create_event();
     const auto second = scheduler.create_event();
     for (unsigned i = 2; i < max_slot_id; ++i)
-        scheduler.create_event();
+        std::ignore = scheduler.create_event();
     const auto last = scheduler.create_event();
     CHECK(static_cast<slot_id>(last) == max_slot_id);
     CHECK_THROWS_AS(scheduler.create_event(), std::runtime_error);

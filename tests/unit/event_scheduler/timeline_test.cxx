@@ -17,9 +17,9 @@ TEST_CASE("The first and last timeline offsets preserve unsigned order across th
 {
     event_scheduler scheduler;
     const auto first = scheduler.create_event();
-    constexpr auto max_slot_id = std::numeric_limits<event_scheduler::slot_id>::max();
+    constexpr auto max_slot_id = event_scheduler::max_events - 1;
     for (unsigned i = 1; i < max_slot_id; ++i)
-        scheduler.create_event();
+        std::ignore = scheduler.create_event();
     const auto last = scheduler.create_event();
     std::string order;
     scheduler.set_callback(first, [&] { order += 'A'; });
@@ -110,7 +110,7 @@ TEST_CASE("The timeline orders by deadline then slot ID after cancellations, del
     };
 
     // Repeated deadlines in a different order from the slot IDs exercise both directions of heap repair.
-    for (int i = 0; i < 128; ++i)
+    for (std::size_t i = 0; i < event_scheduler::max_events; ++i)
     {
         const auto id = scheduler.create_event();
         ids.push_back(id);

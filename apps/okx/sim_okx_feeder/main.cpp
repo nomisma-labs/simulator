@@ -3,6 +3,8 @@
 
 #include <json_config/config.h>
 
+#include <cassert>
+
 import std;
 import nom.app;
 import nom.core;
@@ -45,22 +47,38 @@ namespace sim_okx_feeder
         void on_response(const nom::event::finish_ob_update&) const
         {
             const auto& ctx = nom::ctx(this);
-            std::cout << nom::clock::ts(ctx.current_time()) << " book " << ctx.curr_sim_ob() << '\n';
+            const auto& book = ctx.curr_sim_ob();
+            assert(book.instr_ptr == ctx.current_instrument());
+            assert(book.ts == ctx.current_time());
+            std::cout << nom::clock::format_utc(book.ts) << " book " << book << '\n';
         }
 
         void on_response(const nom::event::ticker& event) const
         {
             const auto& ctx = nom::ctx(this);
-            std::cout << nom::clock::ts(ctx.current_time()) << " ticker " << ctx.current_instrument()->symbol
-                      << " bid=" << event.bid << " ask=" << event.ask << '\n';
+            const auto& instrument = *ctx.current_instrument();
+            std::cout << nom::clock::format_utc(ctx.current_time()) << " ticker " << instrument.symbol << " bid=";
+            print_level(event.bid, instrument.format);
+            std::cout << " ask=";
+            print_level(event.ask, instrument.format);
+            std::cout << '\n';
         }
 
         void on_response(const nom::event::trade& event) const
         {
             const auto& ctx = nom::ctx(this);
-            std::cout << nom::clock::ts(ctx.current_time()) << " trade " << ctx.current_instrument()->symbol
-                      << " id=" << event.trade_id << " side=" << event.side
-                      << " level=" << nom::ob::level{event.price, event.qty} << '\n';
+            const auto& instrument = *ctx.current_instrument();
+            std::cout << nom::clock::format_utc(ctx.current_time()) << " trade " << instrument.symbol
+                      << " id=" << event.trade_id << " side=" << event.side << " level=";
+            print_level(event, instrument.format);
+            std::cout << '\n';
+        }
+
+    private:
+        static void print_level(const auto& level, const nom::instrument_format& format)
+        {
+            std::cout << nom::ob::fmt_decimal{level.price, format.price_places} << ':'
+                      << nom::ob::fmt_decimal{level.qty, format.qty_places};
         }
     };
 
@@ -69,10 +87,10 @@ namespace sim_okx_feeder
                                     nom::sim::time_service,
                                     nom::instrument_store,
                                     ob_printer,
-                                    nom::ob::sim_ob_validator,
                                     nom::ob::sim_ob_builder,
+                                    nom::sim::feed_delay_channel,
                                     nom::okx::ob_builder,
-                                    nom::sim::orig_time_catcher,
+                                    nom::sim::time_originator,
                                     nom::okx::feed_parser,
                                     nom::file_feeder>
     {
@@ -94,7 +112,7 @@ int main(int argc, char** argv)
         if (arguments.help)
         {
             std::cout << "Usage: sim_okx_feeder [options]\n"
-                         "Replay OKX captures and print validated simulation books, tickers and trades.\n";
+                         "Replay OKX captures and print simulation books, tickers and trades at receive time.\n";
             nom::jcfg::print_config_help(std::cout);
             return 0;
         }
@@ -110,11 +128,13 @@ int main(int argc, char** argv)
 
         nom::init_logger(nom::main_logger, *loaded.value.log);
         nom::relay<sim_okx_feeder::assembly> app(loaded.value);
-        std::cout.precision(std::numeric_limits<nom::ob::price>::max_digits10);
+
         app.request(nom::event::app_start{});
+        app.ctx().run_feeder();
         app.request(nom::event::app_stop{});
-        nom::flush_logger(nom::main_logger);
-        return std::cout.flush() ? 0 : 1;
+
+        // nom::flush_logger(nom::main_logger);
+        return 0;
     }
     catch (const std::exception& error)
     {

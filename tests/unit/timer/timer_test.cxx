@@ -70,10 +70,10 @@ TEST_CASE("Replacing an attachment preserves the old event until the new one is 
     timer alarm(first, "first");
     alarm.arm_after(1us);
 
-    constexpr auto capacity = std::numeric_limits<event_scheduler::slot_id>::max() + 1u;
+    constexpr auto capacity = event_scheduler::max_events;
     const auto spare = second.create_event();
     for (unsigned i = 1; i < capacity; ++i)
-        second.create_event();
+        std::ignore = second.create_event();
 
     CHECK_THROWS_AS(alarm.attach(second, "second"), std::runtime_error);
     CHECK(alarm.is_armed());

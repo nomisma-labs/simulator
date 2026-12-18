@@ -5,6 +5,11 @@ module;
 
 #include <cassert>
 
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ == 16
+// GCC 16 crashes in nonnull_arg_p when optimizing the imported snprintf wrapper.
+#include <cstdio>
+#endif
+
 module nom.simulator;
 
 import std;
@@ -15,14 +20,22 @@ namespace nom::sim
 {
     event_scheduler::event_id event_scheduler::create_event()
     {
-        const auto is_allocated = [](const event& ev) { return ev.is_allocated(); };
-        const auto iter = size_ == events_.size() ? events_.end() : std::ranges::find_if_not(events_, is_allocated);
-        const auto index = iter - events_.begin();
-        if (index > std::numeric_limits<slot_id>::max())
-            throw std::runtime_error("No event slots available");
+        if (size_ == max_events)
+            throw std::runtime_error("All " + std::to_string(max_events) +
+                                     " event slots are in use. Disarmed events still occupy slots. "
+                                     "Delete unused events or increase max_events.");
 
-        const auto sid = static_cast<slot_id>(index);
-        auto& ev = iter == events_.end() ? events_.emplace_back() : *iter;
+        slot_id sid;
+        if (size_ == next_free_slot_)
+            sid = next_free_slot_++;
+        else
+        {
+            const auto end = events_.begin() + next_free_slot_;
+            const auto gap = std::ranges::find_if_not(events_.begin(), end, &event::is_allocated);
+            assert(gap != end);
+            sid = static_cast<slot_id>(gap - events_.begin());
+        }
+        auto& ev = events_[sid];
 
         constexpr auto max_generation = std::numeric_limits<event_id>::max() >> slot_id_bits;
         gen_count_ = gen_count_ == max_generation ? 1 : gen_count_ + 1;
@@ -38,8 +51,11 @@ namespace nom::sim
             return false;
         disarm(*ev);
         cancel_callback_restore(*ev);
+        // Destroy the callback only after restoring the slot bounds. It may create another event.
+        const auto removed = std::exchange(*ev, {});
         --size_;
-        std::exchange(*ev, {});
+        while (next_free_slot_ > size_ && !events_[next_free_slot_ - 1].is_allocated())
+            --next_free_slot_;
         return true;
     }
 
@@ -137,8 +153,7 @@ namespace nom::sim
 
     void event_scheduler::dispatch_next()
     {
-        if (timeline_.empty())
-            throw std::runtime_error("No event to dispatch");
+        assert(!timeline_.empty());
 
         const auto next = timeline_.front();
         auto& ev = events_[next.slot_id()];
