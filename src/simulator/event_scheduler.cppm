@@ -44,7 +44,7 @@ export namespace nom::sim
         NOM_FORCE_INLINE auto* find_event(this auto& self, event_id id) noexcept
         {
             const auto sid = static_cast<slot_id>(id);
-            auto* ev = id != 0 && sid < self.events_.size() ? &self.events_[sid] : nullptr;
+            auto* ev = id != 0 && sid < max_events ? &self.events_[sid] : nullptr;
             return ev && ev->id == id ? ev : nullptr;
         }
 
@@ -58,7 +58,9 @@ export namespace nom::sim
         }
 
     public:
-        event_scheduler() = default;
+        event_scheduler() : events_(max_events)
+        {
+        }
         event_scheduler(const event_scheduler&) = delete;
         event_scheduler& operator=(const event_scheduler&) = delete;
         event_scheduler(event_scheduler&&) = delete;
@@ -66,7 +68,7 @@ export namespace nom::sim
 
         [[nodiscard]] NOM_FORCE_INLINE std::size_t size() const noexcept
         {
-            return size_;
+            return event_size_;
         }
 
         [[nodiscard]] NOM_FORCE_INLINE const event& get_event(event_id id) const
@@ -153,7 +155,7 @@ export namespace nom::sim
 
         [[nodiscard]] NOM_FORCE_INLINE clock::time_point next_due_time() const noexcept
         {
-            if (timeline_.empty())
+            if (timeline_size_ == 0)
                 return clock::time_point::max();
             return timeline_.front().due_time(start_time_);
         }
@@ -185,6 +187,8 @@ export namespace nom::sim
         {
             static constexpr clock::duration max_offset{std::numeric_limits<std::uint64_t>::max() >> slot_id_bits};
 
+            trigger() = default;
+
             NOM_FORCE_INLINE trigger(clock::duration offset, event_scheduler::slot_id sid)
             {
                 assert(offset >= clock::duration::zero());
@@ -210,6 +214,21 @@ export namespace nom::sim
         };
         static_assert(sizeof(trigger) == 8);
 
+        NOM_FORCE_INLINE std::span<trigger> timeline() noexcept
+        {
+            return {timeline_.data(), timeline_size_};
+        }
+
+        NOM_FORCE_INLINE trigger& trigger_for(const event& ev) noexcept
+        {
+            const auto entries = timeline();
+            const auto sid = static_cast<slot_id>(ev.id);
+            const auto iter = std::ranges::find(entries, sid, [](const trigger& item) { return item.slot_id(); });
+            assert(iter != entries.end());
+            assert(iter->due_time(start_time_) == ev.due_time);
+            return *iter;
+        }
+
         NOM_FORCE_INLINE void cancel_callback_restore(const event& ev) noexcept
         {
             // The slot can be reused before the original callback returns.
@@ -221,13 +240,13 @@ export namespace nom::sim
         void arm(event_id id, clock::time_point due);
         bool disarm(event& ev) noexcept;
 
-        clock::time_point start_time_{};
-        clock::time_point ts_{};
-        std::array<event, max_events> events_{};
-        slot_id next_free_slot_{}; // One past the last allocated slot, or zero when empty.
-        std::size_t size_{};
-        std::uint64_t gen_count_{};
-        std::vector<trigger> timeline_;
+        clock::time_point ts_{}, start_time_{};
+        std::array<trigger, max_events> timeline_;
+        std::size_t timeline_size_{};
         invocation* active_callback_{};
+        slot_id next_free_slot_{}; // One past the last allocated slot, or zero when empty.
+        std::size_t event_size_{};
+        std::uint64_t gen_count_{};
+        std::vector<event> events_;
     };
 } // namespace nom::sim
