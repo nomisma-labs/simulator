@@ -33,8 +33,7 @@ export namespace nom
                  * channel (trade, ticker, depth) separately to determine whether reordering occurs
                  * only across channels. Flag reordering within a single channel as an issue.
                  */
-                if (ts >= ctx.current_time())
-                    ctx.update_time(ts);
+                ctx.update_time(ts);
                 relay::pass_response(this, event);
             }
         };

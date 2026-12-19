@@ -21,12 +21,15 @@ TEST_CASE("The event scheduler requires a nonzero start time and never moves bac
     event_scheduler scheduler;
     CHECK(scheduler.current_time() == time_point{});
     CHECK(scheduler.next_due_time() == no_deadline);
+    CHECK_FALSE(scheduler.update_time(time_point{-1us}));
+    CHECK_THROWS_AS(scheduler.update_time(time_point{}), std::runtime_error);
     CHECK_THROWS_AS(scheduler.update_time(start), std::runtime_error);
     CHECK_THROWS_AS(scheduler.set_start_time(time_point{}), std::runtime_error);
 
     scheduler.set_start_time(start);
     CHECK_THROWS_AS(scheduler.set_start_time(start + 1us), std::runtime_error);
-    CHECK_THROWS_AS(scheduler.update_time(start - 1us), std::runtime_error);
+    CHECK_FALSE(scheduler.update_time(start - 1us));
+    CHECK(scheduler.current_time() == start);
     CHECK_FALSE(scheduler.update_time(start));
     CHECK_FALSE(scheduler.update_time(start + 1us));
     CHECK(scheduler.current_time() == start + 1us);

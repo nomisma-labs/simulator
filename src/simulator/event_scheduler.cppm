@@ -133,12 +133,12 @@ export namespace nom::sim
         /** Fire one event strictly before new_ts and return true, or advance to new_ts and return false. */
         NOM_FORCE_INLINE bool update_time(clock::time_point new_ts)
         {
+            if (new_ts < ts_)
+                return false;
             if (active_callback_)
                 throw std::runtime_error("Cannot advance scheduler time during a callback");
             if (!is_started())
                 throw std::runtime_error("Scheduler is not started");
-            if (new_ts < ts_)
-                throw std::runtime_error("Scheduler time cannot move backwards");
             if (next_due_time() < new_ts)
             {
                 dispatch_next();

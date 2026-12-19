@@ -330,6 +330,8 @@ TEST_CASE("Peer updates are immediate but a callback cannot dispatch peers or ad
     const auto first = [&]
     {
         calls += 'A';
+        CHECK_FALSE(scheduler.update_time(start));
+        CHECK_THROWS_AS(scheduler.update_time(start + 1us), std::runtime_error);
         CHECK_THROWS_AS(scheduler.update_time(start + 2us), std::runtime_error);
         CHECK_THROWS_AS(scheduler.update_time(start + 8us), std::runtime_error);
         CHECK(scheduler.current_time() == start + 1us);

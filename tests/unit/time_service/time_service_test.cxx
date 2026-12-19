@@ -102,7 +102,9 @@ TEST_CASE("Only feed_started initializes the clock and a duplicate leaves pendin
     ctx.update_time(start + 2us);
     CHECK_THROWS_AS(app.respond(feed_started{start + 1h}), std::runtime_error);
     CHECK(ctx.current_time() == start + 2us);
-    CHECK_THROWS_AS(ctx.update_time(start), std::runtime_error);
+    ctx.update_time(start);
+    CHECK(ctx.current_time() == start + 2us);
+    CHECK(fired_at == time_point{});
     REQUIRE(alarm.is_armed());
     ctx.update_time(start + 6us);
     CHECK(fired_at == start + 5us);

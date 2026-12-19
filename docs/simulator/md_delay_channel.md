@@ -27,7 +27,7 @@ flowchart TB
     P -->|First event of a row| O["time_originator"]
     P -->|Levels and depth finish| N["okx::ob_builder"]
     O --> N
-    O -. "Advance to orig_ts" .-> T["time_service"]
+    O -. "update_time(orig_ts)" .-> T["time_service"]
     N -->|Normalized events| Q["feed_delay_channel"]
     N -->|Update| A["Native books"]
     Q -. "Arm for recv_ts" .-> T
@@ -45,9 +45,8 @@ flowchart TB
 The [file feeder][feeder] merges records by `recv_ts` and selects the source
 instrument before handing each record to the parser. A record can contain
 multiple rows. For each row, [`time_originator`][originator] calls
-`ctx.update_time(orig_ts)` before forwarding the first event if the exchange
-timestamp is at or ahead of the current time. An older row passes through
-without moving the clock backwards.
+`ctx.update_time(orig_ts)` before forwarding the first event. Late rows
+pass through at the current simulation time.
 
 The [native builder][native] applies each book change and emits the numeric
 events needed to rebuild it. The assembly sets `emit_sim_ob_update_events`
@@ -195,10 +194,11 @@ timer that needs a specific symbol should call `get_sim_ob(id)`.
 
 ### Who advances time
 
-[`event_scheduler::update_time(t)`][scheduler] dispatches at most one timer
-strictly before `t`. [`time_service`][time] repeats that call until the clock
-reaches `t`. This gives the scheduler a chance to choose among all armed timers
-between updates. Equal deadlines use ascending scheduler slot ID. The channel
+If `t` is in the past, [`event_scheduler::update_time(t)`][scheduler] returns
+`false` without changing the clock or pending timers. Otherwise it dispatches
+at most one timer strictly before `t` per call. [`time_service`][time] repeats
+the call after each dispatch until the clock reaches `t`.
+Equal deadlines use ascending scheduler slot ID. The channel
 keeps its own FIFO order and never polls the clock. An overdue deadline is
 clamped to the current time.
 
