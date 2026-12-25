@@ -56,8 +56,12 @@ namespace nom::detail
                 return clock::duration::zero();
             if (remaining >= clock::duration::max())
                 throw std::overflow_error("Replay delay exceeds the timer range");
-            return std::chrono::ceil<clock::duration>(remaining);
+            return std::max(min_delay, std::chrono::ceil<clock::duration>(remaining));
         }
+
+    private:
+        // 15 ms is just under one frame at 60 Hz, letting nearby records share a timer wakeup during visual replay.
+        static constexpr clock::duration min_delay = std::chrono::milliseconds{15};
     };
 
 } // namespace nom::detail
