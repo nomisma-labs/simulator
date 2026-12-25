@@ -15,3 +15,4 @@ export import :timer;
 export import :time_service;
 export import :time_originator;
 export import :feed_delay_channel;
+export import :order_events;

@@ -46,7 +46,6 @@ namespace
         {
             const auto& context = ctx(this);
             CHECK(context.curr_sim_ob().instr_ptr == context.current_instrument());
-            CHECK(context.curr_sim_ob().ts == context.current_time());
             record("book");
         }
 
@@ -86,6 +85,12 @@ namespace
         struct context_mixin
         {
             instrument_ptr active;
+            time_point recv_ts{};
+
+            time_point feed_recv_ts() const noexcept
+            {
+                return recv_ts;
+            }
 
             instrument_ptr feed_instrument() const
             {
@@ -107,13 +112,14 @@ namespace
     {
         struct custom_traits : ob::builder_traits
         {
-            static constexpr bool emit_sim_ob_update_events = true;
+            static constexpr bool emit_ob_level_updates = true;
         };
     };
 
     void send(relay<simulation>& app, inst_id id, time_point recv_ts, std::string_view payload)
     {
         app.ctx().active = instrument_ptr{app.ctx().instruments()[id.id]};
+        app.ctx().recv_ts = recv_ts;
         app.respond(event::market_data{recv_ts, payload});
     }
 
@@ -123,7 +129,6 @@ namespace
         struct context_mixin
         {
             sim::event_scheduler scheduler;
-            okx::feed_data row{};
 
             sim::timer create_timer(std::string name)
             {
@@ -133,11 +138,6 @@ namespace
             time_point current_time() const
             {
                 return scheduler.current_time();
-            }
-
-            const okx::feed_data& feed_data() const
-            {
-                return row;
             }
         };
     };
@@ -167,7 +167,7 @@ namespace
         channel_fixture()
         {
             app.ctx().scheduler.set_start_time(start);
-            app.ctx().row.recv_ts = due;
+            app.ctx().recv_ts = due;
             select(btc);
         }
 
@@ -187,7 +187,7 @@ TEST_CASE_METHOD(channel_fixture, "One callback delivers a whole book and leaves
 {
     auto& ctx = app.ctx();
     REQUIRE(ctx.scheduler.size() == 1);
-    app.respond(event::sim::start_ob_snapshot{});
+    app.respond(event::start_ob_snapshot{});
     app.respond(event::sim::ob_level_update<side::buy>{{ob::price{10}, ob::qty{1}}});
     app.respond(event::sim::ob_level_update<side::sell>{{ob::price{11}, ob::qty{2}}});
     app.respond(event::sim::ob_level_update<side::buy>{{ob::price{10}, ob::qty{0}}});
@@ -198,7 +198,7 @@ TEST_CASE_METHOD(channel_fixture, "One callback delivers a whole book and leaves
 
     select(eth);
     app.respond(event::ticker{});
-    app.respond(event::sim::start_ob_update{});
+    app.respond(event::start_ob_update{});
     app.respond(event::finish_ob_update{});
     CHECK(ctx.scheduler.size() == 1);
     bool alarm_fired = false;
@@ -255,7 +255,7 @@ TEST_CASE_METHOD(channel_fixture, "Book levels wrap and grow mid-batch with anot
     const auto snapshot = [&](inst_id id, int count)
     {
         select(id);
-        app.respond(event::sim::start_ob_snapshot{});
+        app.respond(event::start_ob_snapshot{});
         for (int i = count; i > 0; --i)
             app.respond(event::sim::ob_level_update<side::buy>{{ob::price{i}, ob::qty{count}}});
         app.respond(event::finish_ob_update{});
@@ -308,8 +308,9 @@ TEST_CASE("A delayed book keeps its instrument while the feeder advances another
     CHECK(ctx.current_time() == start + 14ms);
     CHECK(ctx.current_instrument()->id == btc);
     CHECK(ctx.get_sim_ob(btc) == ctx.get_native_ob(btc));
-    CHECK(ctx.get_sim_ob(btc).ts == start + 12ms);
-    CHECK(ctx.get_sim_ob(eth).ts == time_point{});
+    REQUIRE(ctx.delivered.size() == 1);
+    CHECK(ctx.delivered.back().delivered_at == start + 12ms);
+    CHECK(ctx.get_sim_ob(eth).bids.empty());
     CHECK(ctx.curr_native_ob().instr_ptr->id == eth);
     CHECK(ctx.curr_native_ob().bids.size() == 1);
 
@@ -323,7 +324,8 @@ TEST_CASE("A delayed book keeps its instrument while the feeder advances another
          {"ts":"3600017","bidPx":"50","bidSz":"3","askPx":"51","askSz":"4"}]})");
     CHECK(ctx.current_time() == start + 17ms);
     CHECK(ctx.current_instrument()->id == eth);
-    CHECK(ctx.get_sim_ob(eth).ts == start + 16ms);
+    REQUIRE(ctx.delivered.size() == 2);
+    CHECK(ctx.delivered.back().delivered_at == start + 16ms);
     REQUIRE(ctx.get_sim_ob(eth).bids.size() == 1);
     CHECK(ctx.get_sim_ob(eth).asks.empty());
     ctx.update_time(start + 20ms);
@@ -342,9 +344,7 @@ TEST_CASE("A delayed book keeps its instrument while the feeder advances another
     CHECK(ctx.current_instrument()->id == eth);
     CHECK(ctx.get_sim_ob(btc).bids.empty());
     CHECK(ctx.get_sim_ob(btc).asks.empty());
-    CHECK(ctx.get_sim_ob(btc).ts == start + 22ms);
     CHECK(ctx.get_sim_ob(eth) == ctx.get_native_ob(eth));
-    CHECK(ctx.get_sim_ob(eth).ts == start + 18ms);
     CHECK(ctx.delivered == std::vector<delivery>{{"book", btc, eth, start + 12ms},
                                                  {"book", eth, btc, start + 16ms},
                                                  {"book", eth, btc, start + 18ms},

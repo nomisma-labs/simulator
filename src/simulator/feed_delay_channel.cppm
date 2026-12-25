@@ -21,8 +21,7 @@ import :timer;
 
 namespace nom::sim::detail
 {
-    using message =
-        std::variant<event::sim::start_ob_snapshot, event::sim::start_ob_update, event::ticker, event::trade>;
+    using message = std::variant<event::start_ob_snapshot, event::start_ob_update, event::ticker, event::trade>;
     using level_update = std::variant<event::sim::ob_level_update<side::buy>, event::sim::ob_level_update<side::sell>>;
 
     template <typename Event>
@@ -31,7 +30,7 @@ namespace nom::sim::detail
 
     template <typename Event>
     concept is_book_start =
-        std::same_as<Event, event::sim::start_ob_snapshot> || std::same_as<Event, event::sim::start_ob_update>;
+        std::same_as<Event, event::start_ob_snapshot> || std::same_as<Event, event::start_ob_update>;
 
     struct pending_event
     {
@@ -45,7 +44,7 @@ namespace nom::sim::detail
 export namespace nom::sim
 {
     /**
-     * Expected event sequences per logical market data update with emit_sim_ob_update_events enabled.
+     * Expected event sequences per logical market data update with emit_ob_level_updates enabled.
      *
      *     Book snapshot        start_ob_snapshot -> levels -> finish_ob_update
      *     Incremental update   start_ob_update -> levels -> finish_ob_update
@@ -87,9 +86,9 @@ export namespace nom::sim
             assert(!open_book_);
             const auto& ctx = nom::ctx(this);
             if constexpr (detail::is_book_start<Event>)
-                open_book_.emplace(ctx.feed_data().recv_ts, ctx.feed_instrument(), event);
+                open_book_.emplace(ctx.feed_recv_ts(), ctx.feed_instrument(), event);
             else
-                enqueue(detail::pending_event{ctx.feed_data().recv_ts, ctx.feed_instrument(), event});
+                enqueue(detail::pending_event{ctx.feed_recv_ts(), ctx.feed_instrument(), event});
         }
 
         template <side Side> inline void on_response(const event::sim::ob_level_update<Side>& level)

@@ -1,0 +1,41 @@
+{
+    "log": {
+        "level": "warn"
+    },
+    "instruments": [
+        {
+            "symbol": "okx_perp.BTC-USDT-SWAP",
+            "tick_size": 0.1,
+            "lot_size": 0.01,
+            "min_ord_size": 0.01
+        },
+        {
+            "symbol": "htx_perp.BTC-USDT",
+            "tick_size": 0.1,
+            "lot_size": 1,
+            "min_ord_size": 1
+        },
+        {
+            "symbol": "crypto_com_perp.BTCUSD-PERP",
+            "tick_size": 0.1,
+            "lot_size": 0.0001,
+            "min_ord_size": 0.0001
+        }
+    ],
+    "feed_handler": {
+        "okx_perp": {},
+        "htx_perp": {},
+        "crypto_com_perp": {}
+    },
+    "sim_feeder": {
+        "run_speed": null,
+        "stop_after": null,
+        "okx_perp.BTC-USDT-SWAP": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-perp-20261224-063508-938",
+        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261224-063508-938",
+        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261224-063508-936"
+    },
+    "order_delay": {
+        "request_us": 1000,
+        "response_us": 1000
+    }
+}

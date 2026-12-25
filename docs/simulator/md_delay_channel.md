@@ -48,9 +48,9 @@ multiple rows. For each row, [`time_originator`][originator] calls
 `ctx.update_time(orig_ts)` before forwarding the first event. Late rows
 pass through at the current simulation time.
 
-The [native builder][native] applies each book change and emits the numeric
-events needed to rebuild it. The assembly sets `emit_sim_ob_update_events`
-to `true` so snapshots and updates include their headers and levels.
+The [native builder][native] announces each book row before changing the book
+and sends a finish when the row is complete. The assembly sets
+`emit_ob_level_updates` to `true` to include individual level changes.
 The [simulation builder][sim] consumes those events on delivery. The relay
 routes the finish directly to the printer after the last level has been applied.
 
@@ -82,8 +82,13 @@ stateDiagram-v2
     Open --> Idle : Finish / enqueue completed header
 ```
 
-The channel copies `ctx.feed_instrument()` and `ctx.feed_data().recv_ts`
-when it receives the first event. A book header stays in `open_book_` until
+The channel copies `ctx.feed_instrument()` and `ctx.feed_recv_ts()`
+when it receives the first event. In the nested feeds used by `sim_feeder`,
+`time_originator` advances exchange time first. Timers that fire during that
+call still see the previous feed context in the parent. The bridge publishes
+the new instrument and receive time on the first normalized event.
+
+A book header stays in `open_book_` until
 the native builder sends `finish_ob_update`. Each `ob_level_update<Side>`
 adds one level to the shared ring and increments the header's count. Its
 quantity is the absolute resting quantity. Zero deletes the price. The
@@ -313,7 +318,7 @@ above showed each book's latest delivered state at all 11,895 finishes.
 [originator]: ../../src/simulator/time_originator.cppm
 [native]: ../../external/feed_handler/src/feed_handler/okx/okx_ob_builder.cppm
 [sim]: ../../external/feed_handler/src/feed_handler/ob/sim_ob_builder.cppm
-[events]: ../../external/feed_handler/src/feed_handler/events.cppm
+[events]: ../../external/feed_handler/src/feed_handler/ob_events.cppm
 [store]: ../../external/feed_handler/src/feed_handler/instrument_store.cppm
 [scheduler]: ../../src/simulator/event_scheduler.cppm
 [time]: ../../src/simulator/time_service.cppm

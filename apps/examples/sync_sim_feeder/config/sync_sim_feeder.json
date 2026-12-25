@@ -1,0 +1,18 @@
+{
+    "log": {
+        "level": "warn"
+    },
+    "instruments": [
+        {
+            "symbol": "okx_perp.BTC-USDT-SWAP",
+            "tick_size": 0.1,
+            "lot_size": 0.01,
+            "min_ord_size": 0.01
+        }
+    ],
+    "sim_feeder": {
+        "run_speed": 1.0,
+        "stop_after": "1m",
+        "okx_perp.BTC-USDT-SWAP": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-perp-20261224-063508-938"
+    }
+}

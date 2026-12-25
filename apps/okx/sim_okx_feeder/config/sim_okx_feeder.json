@@ -12,6 +12,6 @@
     ],
     "file_feeder": {
         "max_events": 20,
-        "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261208-013645-781"
+        "okx_spot.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-spot-20261224-063508-934"
     }
 }
