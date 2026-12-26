@@ -1,6 +1,6 @@
 {
     "log": {
-        "level": "warn"
+        "level": "info"
     },
     "instruments": [
         {
@@ -37,5 +37,31 @@
     "order_delay": {
         "request_us": 1000,
         "response_us": 1000
+    },
+    "account_manager": {
+        "reporting_asset": "USD",
+        "conversion_rates": {
+            "USDT": 1.0
+        },
+        "balances": {
+            "okx_perp.BTC-USDT-SWAP": {
+                "base_asset": "BTC",
+                "quote_asset": "USDT",
+                "base_balance": 0,
+                "quote_balance": 5000000
+            },
+            "htx_perp.BTC-USDT": {
+                "base_asset": "BTC",
+                "quote_asset": "USDT",
+                "base_balance": 0,
+                "quote_balance": 40000000
+            },
+            "crypto_com_perp.BTCUSD-PERP": {
+                "base_asset": "BTC",
+                "quote_asset": "USD",
+                "base_balance": 0,
+                "quote_balance": 25000
+            }
+        }
     }
 }

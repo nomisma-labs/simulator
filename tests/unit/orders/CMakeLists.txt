@@ -2,4 +2,5 @@
 # SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 nom_c2test(orders IMPORT_STD SOURCES orders_test.cxx
-    DEPS nom::simulator_order_manager nom::simulator_order_gateway nom::simulator_exchange_simulator)
+    DEPS nom::simulator_order_manager nom::simulator_account_manager nom::simulator_order_gateway
+        nom::simulator_exchange_simulator)

@@ -8,6 +8,7 @@ import nom.core;
 import nom.feed_handler;
 import nom.market;
 import nom.simulator;
+import nom.account_manager;
 import nom.order_manager;
 import nom.order_gateway;
 import nom.exchange_simulator;
@@ -22,6 +23,10 @@ namespace
     struct settings
     {
         sim::order_delay_config order_delay{{3}, {5}};
+        sim::account_manager_config account_manager{"USDT",
+                                                    {},
+                                                    {{symbol{"okx_spot.BTC-USDT"}, {"BTC", "USDT", {9}, {1000}}},
+                                                     {symbol{"okx_spot.ETH-USDT"}, {"ETH", "USDT", {0}, {100}}}}};
     };
 
     template <typename Traits> struct source
@@ -53,6 +58,10 @@ namespace
             const ob::order_book& get_native_ob(inst_id id) const
             {
                 return books.at(id.id);
+            }
+            const ob::order_book& curr_sim_ob() const
+            {
+                return books.at(active.id);
             }
 
             settings options;
@@ -95,6 +104,7 @@ namespace
                                  sim::time_service,
                                  observer,
                                  order_manager,
+                                 sim::account_manager,
                                  sim::order_delay_channel,
                                  sim::exchange_simulator>
     {
@@ -107,6 +117,9 @@ TEST_CASE("An in-flight order crosses its own instrument's native book at arriva
     auto& ctx = app.ctx();
     app.respond(event::sim::feed_started{start});
     const auto id = ctx.place_limit(btc, side::buy, ob::price{100}, ob::qty{2});
+    const auto& account = ctx.account(btc);
+    CHECK(account.quote.locked == 200);
+    CHECK(account.quote.available() == 800);
     ctx.update_time(start + 2us);
     ctx.books[btc.id].asks.front().price = ob::price{99};
     app.respond(event::finish_ob_update{});
@@ -116,6 +129,8 @@ TEST_CASE("An in-flight order crosses its own instrument's native book at arriva
     CHECK(ctx.updates.empty());
     REQUIRE(ctx.find_order(id));
     CHECK(ctx.find_order(id)->state == order_state::pending_new);
+    CHECK(account.quote.locked == 200);
+    CHECK(account.base.total == 9);
     ctx.update_time(start + 9us);
     REQUIRE(ctx.updates.size() == 2);
     CHECK(ctx.updates[0].report.type == execution_type::accepted);
@@ -127,6 +142,10 @@ TEST_CASE("An in-flight order crosses its own instrument's native book at arriva
     CHECK(fill.value.id == id);
     CHECK(fill.value.state == order_state::filled);
     CHECK_FALSE(ctx.find_order(id));
+    CHECK(account.quote.locked == 0);
+    CHECK(account.quote.available() == 802);
+    CHECK(account.base.available() == 11);
+    CHECK(ctx.account(eth).quote.total == 100);
     CHECK(ctx.get_native_ob(btc).asks.front().qty == ob::qty{5});
 }
 
@@ -153,13 +172,20 @@ TEST_CASE("A taker trade spends its quantity once in FIFO order and a partial fi
     CHECK(ctx.updates[3].report.fill_qty == ob::qty{1});
     CHECK(ctx.updates[3].value.remaining == ob::qty{1});
     CHECK(ctx.updates[3].value.state == order_state::working);
+    const auto& account = ctx.account(btc);
+    CHECK(account.base.total == 12);
+    CHECK(account.quote.total == 700);
+    CHECK(account.quote.locked == 100);
     REQUIRE(ctx.cancel_order(second));
+    CHECK(account.quote.available() == 600);
     CHECK_FALSE(ctx.cancel_order(second));
     ctx.update_time(start + 24us);
     REQUIRE(ctx.updates.size() == 5);
     CHECK(ctx.updates.back().value.state == order_state::cancelled);
     CHECK(ctx.updates.back().value.remaining == ob::qty{1});
     CHECK_FALSE(ctx.find_order(second));
+    CHECK(account.quote.available() == 700);
+    CHECK(account.quote.locked == 0);
 }
 
 TEST_CASE("An execution can beat a cancellation in transit")
@@ -168,6 +194,8 @@ TEST_CASE("An execution can beat a cancellation in transit")
     auto& ctx = app.ctx();
     app.respond(event::sim::feed_started{start});
     const auto id = ctx.place_limit(btc, side::sell, ob::price{101}, ob::qty{2});
+    const auto& account = ctx.account(btc);
+    CHECK(account.base.locked == 2);
     ctx.update_time(start + 9us);
     REQUIRE(ctx.cancel_order(id));
     app.respond(event::trade{{}, ob::price{101}, ob::qty{1}, side::buy, "a"});
@@ -177,11 +205,16 @@ TEST_CASE("An execution can beat a cancellation in transit")
     REQUIRE(ctx.find_order(id));
     CHECK(ctx.find_order(id)->state == order_state::pending_cancel);
     CHECK(ctx.find_order(id)->remaining == ob::qty{1});
+    CHECK(account.base.locked == 1);
+    CHECK(account.base.total == 8);
     ctx.update_time(start + 18us);
     CHECK_FALSE(ctx.find_order(id));
     CHECK_FALSE(ctx.cancel_order(id));
     REQUIRE(ctx.updates.size() == 3);
     CHECK(ctx.updates[2].value.state == order_state::filled);
+    CHECK(account.base.locked == 0);
+    CHECK(account.base.available() == 7);
+    CHECK(account.quote.total == 1202);
 }
 
 TEST_CASE("Zero latency still queues placement and cancellation before callbacks")
@@ -234,7 +267,84 @@ TEST_CASE("The final order receives its rejection for an empty book before repla
     REQUIRE(ctx.updates.size() == 1);
     CHECK(ctx.updates.front().value.state == order_state::rejected);
     CHECK_FALSE(ctx.find_order(id));
+    CHECK(ctx.account(btc).quote.locked == 0);
+    CHECK(ctx.account(btc).quote.available() == 1000);
+    CHECK_FALSE(ctx.account(btc).pnl());
     CHECK(later.is_armed());
+}
+
+TEST_CASE("Unfunded orders are rejected locally before the gateway can spend reserved or depleted balances")
+{
+    settings config{{{0}, {0}}};
+    config.account_manager.balances.at(symbol{"okx_spot.BTC-USDT"}) = {"BTC", "USDT", {0}, {102}};
+    relay<simulation> app{config};
+    auto& ctx = app.ctx();
+    app.respond(event::sim::feed_started{start});
+    const auto& account = ctx.account(btc);
+    const auto reject = [&](side direction, int price, int qty = 1)
+    {
+        const auto before = ctx.updates.size();
+        const auto id = ctx.place_limit(btc, direction, ob::price{price}, ob::qty{qty});
+        REQUIRE(ctx.updates.size() == before + 1);
+        CHECK(ctx.updates.back().value.id == id);
+        CHECK(ctx.updates.back().value.state == order_state::rejected);
+        CHECK_FALSE(ctx.find_order(id));
+    };
+
+    reject(side::sell, 98);
+    reject(side::buy, 100, 2);
+    const auto buy = ctx.place_limit(btc, side::buy, ob::price{102}, ob::qty{1});
+    CHECK(account.quote.available() == 0);
+    reject(side::buy, 102);
+    reject(side::sell, 98);
+    ctx.update_time(start + 1us);
+    CHECK_FALSE(ctx.find_order(buy));
+    CHECK(account.quote.total == 0);
+    CHECK(account.base.available() == 1);
+    reject(side::buy, 102);
+    reject(side::sell, 98, 2);
+
+    const auto sell = ctx.place_limit(btc, side::sell, ob::price{97}, ob::qty{1});
+    CHECK(account.base.locked == 1);
+    reject(side::sell, 98);
+    ctx.update_time(start + 2us);
+    CHECK_FALSE(ctx.find_order(sell));
+    CHECK(account.base.total == 0);
+    CHECK(account.base.locked == 0);
+    CHECK(account.quote.available() == 98);
+    REQUIRE(account.pnl());
+    CHECK(*account.pnl() == -4);
+    reject(side::sell, 98);
+    reject(side::buy, 99);
+    CHECK(ctx.account(eth).quote.available() == 100);
+}
+
+TEST_CASE("Inventory P&L uses the first and last valid midpoints of its own instrument")
+{
+    relay<simulation> app{settings{}};
+    auto& ctx = app.ctx();
+    app.respond(event::sim::feed_started{start});
+    const auto& account = ctx.account(btc);
+    auto& book = ctx.books[btc.id];
+
+    book.asks.front().price = ob::price{98};
+    app.respond(event::finish_ob_update{});
+    CHECK_FALSE(account.pnl());
+    book.asks.front().price = ob::price{102};
+    app.respond(event::finish_ob_update{});
+    book.bids.front().price = ob::price{100};
+    app.respond(event::finish_ob_update{});
+    book.asks.front().price = ob::price{99};
+    app.respond(event::finish_ob_update{});
+    book.clear();
+    app.respond(event::finish_ob_update{});
+    ctx.active = eth;
+    app.respond(event::finish_ob_update{});
+
+    CHECK(account.first_mid == 100);
+    CHECK(account.last_mid == 101);
+    REQUIRE(account.pnl());
+    CHECK(*account.pnl() == 9);
 }
 
 TEST_CASE("A sell limit sweeps native bids only through its limit, then rests ahead of a worse ask")
