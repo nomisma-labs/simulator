@@ -17,3 +17,6 @@ export import :sim_feeder;
 export import :sim_feed_handler_bridge;
 export import :sim_feed_input;
 export import :sim_exchange_feed_handler;
+export import :sim_feed_handler_config;
+export import :replay_feeds;
+export import :sim_feed_handler_node;

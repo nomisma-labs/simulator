@@ -6,5 +6,6 @@
 add_subdirectory(okx/sim_okx_feeder)
 add_subdirectory(example_strategy)
 add_subdirectory(sim_feeder)
+add_subdirectory(sim_feed_handler)
 add_subdirectory(examples/sync_sim_feeder)
 add_subdirectory(sandbox)
