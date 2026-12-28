@@ -6,6 +6,11 @@ module;
 #include <base/util/force_inline.h>
 #include <cassert>
 
+#if defined(__APPLE__) && defined(__clang__) && __clang_major__ == 22
+// Clang 22 needs libc++'s allocation declarations visible before importing std on macOS.
+#include <new>
+#endif
+
 export module nom.simulator:event_scheduler;
 
 import std;

@@ -1,61 +1,30 @@
-# Trading simulation documentation
+# Simulator table of contents
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-The simulated exchange and the strategy can see different books at the same instant. A
-[market data delay channel](src/simulator/feed_delay_channel.cppm) delivers updates to the
-strategy at their recorded receive times. In the
-[paper trading example](apps/example_strategy/main.cpp), orders travel back to the
-exchange with a separate delay.
+## Getting started
 
-## Proposed reading order
-
-| Topic | Question to answer | Starting points |
-| --- | --- | --- |
-| [Getting started](#getting-started) | Where can I build the simulator and choose a replay example? | [Build and setup](README.md), [Documentation index](docs/README.md) |
-| [Market data delivery](#market-data-delivery) | Which instrument and book can a strategy see when a delayed update arrives? | [Market data delay channel](docs/simulator/md_delay_channel.md) |
-| [Orders and executions](#orders-and-executions) | Which book determines the fill price, and when does the strategy learn the result? | [Multi-exchange paper trading](docs/simulator/paper_trading.md) |
-
-For release notes and contributor instructions, see
-[Repository reference](#repository-reference). The [shared kit](#shared-kit) covers
-building, testing and maintaining a Nomisma project.
-
-## Proposed changes to the structure
-
-- Introduce [sim_feeder](apps/sim_feeder/main.cpp) in the
-  [documentation index](docs/README.md) alongside the other examples. Explain how a shared
-  [replay source](src/sim_feed_handler/sim_feeder.cppm) routes several markets into the same
-  delay channel, and when a single-market example is enough.
-
-## Current table of contents
-
-Each document appears under one topic. Its section links follow the original order and
-nesting.
-
-### Getting started
-
-#### [simulator](README.md)
-
-Explains how to initialize the dependencies and run a build. Use it to prepare a checkout
-before trying a replay.
+### [README.md](README.md)
 
 - [Licensing](README.md#licensing)
 - [Build](README.md#build)
 - [Docs](README.md#docs)
 
-#### [Documentation](docs/README.md)
+### [docs/README.md](docs/README.md)
 
-Points to the two sides of the simulation. Follow delayed market data first, then follow a
-strategy order back to the exchange.
+## Multi-exchange replay
 
-### Market data delivery
+### [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
 
-#### [Market data delay channel](docs/simulator/md_delay_channel.md)
+- [Option 1 — Route by type in one assembly](docs/simulator/sim_feed_handler_proposal.md#option-1--route-by-type-in-one-assembly)
+- [Option 2 — Register child feeds with one replay source](docs/simulator/sim_feed_handler_proposal.md#option-2--register-child-feeds-with-one-replay-source)
+  - [Replay configuration and timing](docs/simulator/sim_feed_handler_proposal.md#replay-configuration-and-timing)
+- [Recommendation for review](docs/simulator/sim_feed_handler_proposal.md#recommendation-for-review)
 
-Explains why a complete book update travels as a batch and how pending events retain their
-instrument. The BTC and ETH example shows what happens when a different instrument advances
-the clock.
+## Market data delivery
+
+### [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md)
 
 - [Purpose](docs/simulator/md_delay_channel.md#purpose)
 - [Example pipeline in sim_okx_feeder](docs/simulator/md_delay_channel.md#example-pipeline-in-sim_okx_feeder)
@@ -68,47 +37,40 @@ the clock.
   - [Reading consistent books](docs/simulator/md_delay_channel.md#reading-consistent-books)
 - [Verification](docs/simulator/md_delay_channel.md#verification)
 
-### Orders and executions
+## Orders and executions
 
-#### [Multi-exchange paper trading](docs/simulator/paper_trading.md)
-
-Runs a limit order through the strategy, order manager, gateway and simulated exchange. Use
-the worked timing example to interpret a fill or cancellation and the model limits to
-understand what the replay can establish.
+### [docs/simulator/paper_trading.md](docs/simulator/paper_trading.md)
 
 - [Run](docs/simulator/paper_trading.md#run)
 - [Event flow](docs/simulator/paper_trading.md#event-flow)
 - [Model limits](docs/simulator/paper_trading.md#model-limits)
 
-### Repository reference
+## Working notes
 
-#### [Changelog](CHANGELOG.md)
+### [example_strategy.md](example_strategy.md)
 
-Reserves a section for changes awaiting the first recorded release.
+- [2026-12-26 — Account manager and replay logging](example_strategy.md#2026-12-26--account-manager-and-replay-logging)
+  - [Orders and balances](example_strategy.md#orders-and-balances)
+  - [Logging and closing report](example_strategy.md#logging-and-closing-report)
+  - [Valuation](example_strategy.md#valuation)
+  - [Examples to review](example_strategy.md#examples-to-review)
+  - [After review](example_strategy.md#after-review)
+
+## Repository reference
+
+### [CHANGELOG.md](CHANGELOG.md)
 
 - [Unreleased](CHANGELOG.md#unreleased)
 
-#### [AGENTS.md](AGENTS.md)
+### [AGENTS.md](AGENTS.md)
 
-Identifies the simulator’s direct dependency on the feed handler module and points
-contributors to the shared development rules.
+### [CLAUDE.md](CLAUDE.md)
 
-#### [CLAUDE.md](CLAUDE.md)
+## Shared kit
 
-Directs Claude to the same repository instructions so contributors maintain one set of
-rules.
+### [docs/kit/README.md](docs/kit/README.md)
 
-### Shared kit
-
-#### [Shared docs](docs/kit/README.md)
-
-Indexes the guides shared across Nomisma projects. Start here for questions about the build
-system or repository layout.
-
-#### [Build](docs/kit/build.md)
-
-Explains the toolchain, presets, tests and installation steps. Use it to reproduce a build
-or investigate a failed check.
+### [docs/kit/build.md](docs/kit/build.md)
 
 - [Commands](docs/kit/build.md#commands)
 - [Toolchain](docs/kit/build.md#toolchain)
@@ -127,19 +89,14 @@ or investigate a failed check.
 - [Checks and CI](docs/kit/build.md#checks-and-ci)
 - [Git hooks](docs/kit/build.md#git-hooks)
 
-#### [Conventions](docs/kit/conventions.md)
-
-Sets the names and locations of C++ declarations, source files, modules and CMake targets.
+### [docs/kit/conventions.md](docs/kit/conventions.md)
 
 - [C++ identifiers](docs/kit/conventions.md#c-identifiers)
 - [Files, directories, includes, modules, tests](docs/kit/conventions.md#files-directories-includes-modules-tests)
 - [CMake names](docs/kit/conventions.md#cmake-names)
 - [Enforcement](docs/kit/conventions.md#enforcement)
 
-#### [How to add code](docs/kit/howto.md)
-
-Gives step-by-step instructions for adding code, dependencies and tests, then preparing a
-release.
+### [docs/kit/howto.md](docs/kit/howto.md)
 
 - [A library](docs/kit/howto.md#a-library)
 - [A module](docs/kit/howto.md#a-module)
@@ -151,29 +108,18 @@ release.
 - [An experiment](docs/kit/howto.md#an-experiment)
 - [A release](docs/kit/howto.md#a-release)
 
-#### [CMake kit](cmake/kit/README.md)
+### [cmake/kit/README.md](cmake/kit/README.md)
 
-Documents the CMake helpers and their arguments. Consult it when declaring targets or
-exporting a package.
+### [tools/kit/README.md](tools/kit/README.md)
 
-#### [tools/kit](tools/kit/README.md)
-
-Lists the checks, Git hooks and maintenance scripts and explains when to run each one.
-
-#### [Agent rules](docs/kit/agents.md)
-
-Defines the common build, editing and verification rules that each repository imports into
-its agent instructions.
+### [docs/kit/agents.md](docs/kit/agents.md)
 
 - [Build and test](docs/kit/agents.md#build-and-test)
 - [Layout](docs/kit/agents.md#layout)
 - [Adding code](docs/kit/agents.md#adding-code)
 - [Rules](docs/kit/agents.md#rules)
 
-#### [New repos from the template](docs/kit/new_repo.md)
-
-Walks maintainers through creating a project, choosing its license and synchronizing shared
-files with the template.
+### [docs/kit/new_repo.md](docs/kit/new_repo.md)
 
 - [How the feature works](docs/kit/new_repo.md#how-the-feature-works)
 - [One-time setup](docs/kit/new_repo.md#one-time-setup)
@@ -183,7 +129,95 @@ files with the template.
 - [Per-repo settings](docs/kit/new_repo.md#per-repo-settings)
 - [Keeping repos in sync](docs/kit/new_repo.md#keeping-repos-in-sync)
 
-#### [License choices](tools/kit/licenses/README.md)
+### [tools/kit/licenses/README.md](tools/kit/licenses/README.md)
 
-Explains which notices apply to the shared kit and project code. Check the
-[project policy](project_license.json) and [repository license](LICENSE) for this checkout.
+## Summary
+
+The simulated exchange and the strategy can see different books at the same
+instant. The `sim_feeder` application in
+[apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) merges captures from
+multiple exchanges in receive-time order. The delay channel in
+[src/simulator/feed_delay_channel.cppm](src/simulator/feed_delay_channel.cppm)
+delivers updates to the strategy at their recorded receive times. The paper
+trading example in [apps/example_strategy/main.cpp](apps/example_strategy/main.cpp)
+adds a separate delay for orders traveling back to the exchange.
+
+### Document summaries
+
+- [README.md](README.md)
+  explains how to initialize the dependencies and run a build. Use it to prepare a checkout
+  before trying a replay.
+- [docs/README.md](docs/README.md)
+  links to the guides on multi-exchange replay, delayed market data, paper
+  trading and shared development tools.
+- [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
+  compares routing records by type in a single assembly with registering a
+  callback for each exchange. It explains how `sim_feeder` matches capture
+  streams to child feeds and applies one replay cutoff to all streams.
+- [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md)
+  explains why a complete book update travels as a batch and how pending events retain their
+  instrument. The BTC and ETH example shows what happens when a different instrument advances
+  the clock.
+- [docs/simulator/paper_trading.md](docs/simulator/paper_trading.md)
+  runs a limit order through the strategy, order manager, gateway and simulated exchange. Use
+  the worked timing example to interpret a fill or cancellation and the model limits to
+  understand what the replay can establish.
+- [example_strategy.md](example_strategy.md)
+  records pending changes to the paper trading guide. It covers balance
+  reservations, replay logging and the closing profit and loss report.
+- [CHANGELOG.md](CHANGELOG.md)
+  lists unreleased changes to the simulator.
+- [AGENTS.md](AGENTS.md)
+  identifies the simulator’s direct dependency on the feed handler module and points
+  contributors to the shared development rules.
+- [CLAUDE.md](CLAUDE.md)
+  directs Claude to the same repository instructions so contributors maintain one set of
+  rules.
+- [docs/kit/README.md](docs/kit/README.md)
+  indexes the guides shared across Nomisma projects. Start here for questions about the build
+  system or repository layout.
+- [docs/kit/build.md](docs/kit/build.md)
+  explains the toolchain, presets, tests and installation steps. Use it to reproduce a build
+  or investigate a failed check.
+- [docs/kit/conventions.md](docs/kit/conventions.md)
+  sets the names and locations of C++ declarations, source files, modules and CMake targets.
+- [docs/kit/howto.md](docs/kit/howto.md)
+  gives step-by-step instructions for adding code, dependencies and tests, then preparing a
+  release.
+- [cmake/kit/README.md](cmake/kit/README.md)
+  documents the CMake helpers and their arguments. Consult it when declaring targets or
+  exporting a package.
+- [tools/kit/README.md](tools/kit/README.md)
+  lists the checks, Git hooks and maintenance scripts and explains when to run each one.
+- [docs/kit/agents.md](docs/kit/agents.md)
+  defines the common build, editing and verification rules that each repository imports into
+  its agent instructions.
+- [docs/kit/new_repo.md](docs/kit/new_repo.md)
+  walks maintainers through creating a project, choosing its license and synchronizing shared
+  files with the template.
+- [tools/kit/licenses/README.md](tools/kit/licenses/README.md)
+  explains which notices apply to the shared kit and project code. See
+  [project_license.json](project_license.json) and [LICENSE](LICENSE) for this checkout.
+
+## Proposed reading order
+
+| Topic | Question to answer | Starting points |
+| --- | --- | --- |
+| [Getting started](#getting-started) | Where can I build the simulator and choose a replay example? | [README.md](README.md), [docs/README.md](docs/README.md) |
+| [Multi-exchange replay](#multi-exchange-replay) | How does `sim_feeder` route records to the right exchange while preserving replay order? | [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md) |
+| [Market data delivery](#market-data-delivery) | Which instrument and book can a strategy see when a delayed update arrives? | [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md) |
+| [Orders and executions](#orders-and-executions) | Which book determines the fill price, and when does the strategy learn the result? | [docs/simulator/paper_trading.md](docs/simulator/paper_trading.md) |
+
+The [working notes](#working-notes) cover pending updates to the paper trading guide.
+For release notes and contributor instructions, see
+[Repository reference](#repository-reference). The [shared kit](#shared-kit) covers
+building, testing and maintaining a Nomisma project.
+
+## Proposed changes to the structure
+
+- Add a short comparison of the replay examples to [docs/README.md](docs/README.md).
+  Show when the single-exchange pipeline in
+  [apps/okx/sim_okx_feeder/main.cpp](apps/okx/sim_okx_feeder/main.cpp) is enough
+  and how [apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) uses the shared
+  replay source in [src/sim_feed_handler/sim_feeder.cppm](src/sim_feed_handler/sim_feeder.cppm)
+  to route several markets through one delay channel.
