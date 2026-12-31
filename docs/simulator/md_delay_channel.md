@@ -83,10 +83,11 @@ stateDiagram-v2
 ```
 
 The channel copies `ctx.feed_instrument()` and `ctx.feed_recv_ts()`
-when it receives the first event. In the nested feeds used by `sim_feeder`,
-`time_originator` advances exchange time first. Timers that fire during that
-call still see the previous feed context in the parent. The bridge publishes
-the new instrument and receive time on the first normalized event.
+when it receives the first event. In [multi-exchange replay][multi], each
+child of `nom::sim_feed_handler` advances exchange time first. Timers that
+fire during that call still see the previous feed context in the parent.
+The bridge publishes the new instrument and receive time on the first
+normalized event.
 
 A book header stays in `open_book_` until
 the native builder sends `finish_ob_update`. Each `ob_level_update<Side>`
@@ -180,7 +181,7 @@ indirectly by publishing the handle saved on the header.
 | --- | --- | --- |
 | Selection | `feed_instrument()` from the current input record | `current_instrument()` from the front header |
 | Book | `curr_native_ob()` | `curr_sim_ob()` |
-| Book timestamp | Recorded `recv_ts` | `current_time()` when the callback runs |
+| Event time | Recorded `feed_recv_ts()` | `current_time()` when the callback runs |
 
 1. When the first completed header enters an empty queue, arm the timer
    for its `recv_ts`. Subsequent arrivals wait behind it.
@@ -254,7 +255,7 @@ sequenceDiagram
     T->>Q: 389.946 ms
     Q->>S: BTC snapshot and 800 levels
     Q->>P: BTC finish
-    Note over S,P: ETH book still shows 315.413 ms
+    Note over S,P: ETH still shows the snapshot delivered at 315.413 ms
     T->>Q: 389.997 ms
     Q->>S: BTC update and 11 levels
     Q->>P: BTC finish
@@ -272,29 +273,23 @@ formats prices and quantities using its instrument's tick and lot sizes.
 Tickers and trades use `current_instrument()->format`.
 
 For a cross-symbol view, read every simulated book by its store-issued ID
-inside the same finish handler. Each book shows its latest delivered state
-and keeps its own timestamp. At the BTC snapshot finish the BTC best bid is
-`46814.6` at 389.946 ms and the ETH best bid is `1433.90` at 315.413 ms.
+inside the same finish handler. Each book shows its latest delivered state.
+At the BTC snapshot finish the BTC best bid is `46814.6` and the ETH best
+bid is still `1433.90` from the earlier ETH snapshot.
 
 ```cpp
 void on_response(const nom::event::finish_ob_update&) const
 {
     const auto& ctx = nom::ctx(this);
-    std::cout << "after " << ctx.current_instrument()->symbol << '\n';
+    std::cout << nom::clock::format_utc(ctx.current_time()) << " after " << ctx.current_instrument()->symbol << '\n';
     for (const auto& instrument : ctx.instruments())
-    {
-        const auto& book = ctx.get_sim_ob(instrument.id);
-        if (book.ts == nom::clock::time_point{})
-            std::cout << "  " << instrument.symbol << " awaiting first update\n";
-        else
-            std::cout << "  " << nom::clock::format_utc(book.ts) << " book " << book << '\n';
-    }
+        std::cout << "  " << ctx.get_sim_ob(instrument.id) << '\n';
 }
 ```
 
-A zero timestamp identifies a book awaiting its first delivery. An empty
-snapshot already has a timestamp. Both accessors return live references,
-so copy any values needed after the callback.
+To track the last update time per instrument, save `ctx.current_time()`
+under `ctx.current_instrument()->id` at each finish. Both book accessors
+return live references, so copy any values needed after the callback.
 
 ## Verification
 
@@ -310,14 +305,17 @@ above showed each book's latest delivered state at all 11,895 finishes.
   rearm at the cutoff and the final clock tick.
 - [Replay test][replay-test] checks the printed books, trades and tickers
   for two instruments with different price and quantity precision.
+- [Multi-exchange test][multi-test] checks delivery while a second exchange
+  advances the clock and the final book is still queued.
 
 [channel]: ../../src/simulator/feed_delay_channel.cppm
 [app]: ../../apps/okx/sim_okx_feeder/main.cpp
 [config]: ../../apps/okx/sim_okx_feeder/config/sim_okx_feeder.json
-[feeder]: ../../external/feed_handler/src/feed_handler/file_feeder.cppm
+[multi]: sim_feed_handler_proposal.md
+[feeder]: ../../external/feed_handler/src/feed_handler/sim/file_feeder.cppm
 [originator]: ../../src/simulator/time_originator.cppm
 [native]: ../../external/feed_handler/src/feed_handler/okx/okx_ob_builder.cppm
-[sim]: ../../external/feed_handler/src/feed_handler/ob/sim_ob_builder.cppm
+[sim]: ../../external/feed_handler/src/feed_handler/ob/sim/sim_ob_builder.cppm
 [events]: ../../external/feed_handler/src/feed_handler/ob_events.cppm
 [store]: ../../external/feed_handler/src/feed_handler/instrument_store.cppm
 [scheduler]: ../../src/simulator/event_scheduler.cppm
@@ -325,3 +323,4 @@ above showed each book's latest delivered state at all 11,895 finishes.
 [channel-tests]: ../../tests/unit/feed_delay_channel/feed_delay_channel_test.cxx
 [clock-tests]: ../../tests/unit/time_service/time_service_test.cxx
 [replay-test]: ../../tests/integration/sim_okx_feeder_test.py
+[multi-test]: ../../tests/unit/feed_delay_channel/replay_test.cxx

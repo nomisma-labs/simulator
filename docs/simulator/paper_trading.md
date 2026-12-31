@@ -23,9 +23,9 @@ export NOM_MD_DATA_DIR="$PWD/external/feed_handler/external/example_data"
 build/dev/bin/example_strategy --config build/dev/config/example_strategy/example_strategy.json
 ```
 
-Append `--set /sim_feeder/stop_after=1m` to replay just the first minute.
-Replay runs at full speed by default. Use `--set /sim_feeder/run_speed=1` for
-real time or `--set /sim_feeder/run_speed=2` for double speed.
+Append `--set /sim_feed_handler/stop_after=1m` to replay just the first minute.
+Replay runs at full speed by default. Use `--set /sim_feed_handler/run_speed=1`
+for real time or `--set /sim_feed_handler/run_speed=2` for double speed.
 
 Each line starts with the UTC time when the strategy receives the report.
 `exchange_us` gives the exchange event time in microseconds since the Unix epoch.
@@ -36,8 +36,8 @@ Each line starts with the UTC time when the strategy receives the report.
 
 ```mermaid
 flowchart LR
-    F[sim_feeder] -->|Route by exchange| P
-    subgraph feed_handler [feed_handler · one branch per exchange]
+    subgraph handler ["nom::sim_feed_handler"]
+        F[sim_feeder] -->|Route by exchange| P
         P[Exchange parser] --> T[time_originator] --> B[Native book]
     end
     B -->|Completed books and trades| X[Exchange simulator]

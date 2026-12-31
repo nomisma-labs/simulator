@@ -41,7 +41,8 @@ def check_perp_feeds(binary, session):
     }
     assert {i["symbol"] for i in config["instruments"]} == snapshots.keys()
     for symbol, payload in snapshots.items():
-        folder = session / Path(config["sim_feeder"][symbol]).name
+        exchange = symbol.split(".", 1)[0]
+        folder = session / Path(config["sim_feed_handler"][exchange][symbol]).name
         write_capture(folder, {symbol: [(ts * 1000 + 1000, payload)]})
 
     env = {**os.environ, "NOM_MD_DATA_DIR": str(session)}
@@ -73,8 +74,7 @@ def check_strategy(binary, session):
             {"symbol": btc, "tick_size": 0.1, "lot_size": 0.01, "min_ord_size": 2},
             {"symbol": eth, "tick_size": 0.25, "lot_size": 1, "min_ord_size": 1},
         ],
-        "sim_feeder": {btc: str(session), eth: str(session), "run_speed": None},
-        "feed_handler": {"okx_spot": {}},
+        "sim_feed_handler": {"okx_spot": {btc: str(session), eth: str(session)}, "run_speed": None},
         "order_delay": {"request_us": 1500, "response_us": 250},
         "account_manager": {
             "reporting_asset": "USD",
@@ -107,7 +107,7 @@ def check_strategy(binary, session):
     )
 
     output = subprocess.check_output([binary, "--config", path], text=True)
-    paced = subprocess.check_output([binary, "--config", path, "--set", "/sim_feeder/run_speed=1"], text=True)
+    paced = subprocess.check_output([binary, "--config", path, "--set", "/sim_feed_handler/run_speed=1"], text=True)
     assert replay_lines(paced) == replay_lines(output), paced
 
     def report(us, symbol, kind, order_id, limit, remaining, fill=""):
@@ -180,7 +180,7 @@ def check_strategy(binary, session):
 
     # Without a BTC book, the opening BTC inventory cannot be valued, even when no conversion is needed.
     config["order_delay"]["request_us"] = 1500
-    del config["sim_feeder"][btc]
+    del config["sim_feed_handler"]["okx_spot"][btc]
     account["reporting_asset"] = "USDT"
     del account["conversion_rates"]
     path.write_text(json.dumps(config))

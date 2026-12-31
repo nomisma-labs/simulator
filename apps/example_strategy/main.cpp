@@ -4,14 +4,11 @@
 #include <json_config/config.h>
 #include <spd_logger/logging.h>
 
-#include "../validate_sim_feeds.h"
-
 import std;
 import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
-import nom.sim_feed_handler;
 import nom.simulator;
 
 import nom.account_manager;
@@ -24,8 +21,7 @@ struct app_config
 {
     nom::cfg_defaulted<nom::log_config> log;
     nom::cfg_vector<nom::instrument> instruments;
-    nom::sim_feeder_config sim_feeder;
-    nom::feed_handler_config feed_handler;
+    nom::sim_feed_handler_config sim_feed_handler;
     nom::sim::order_delay_config order_delay;
     nom::sim::account_manager_config account_manager;
 
@@ -35,12 +31,14 @@ struct app_config
             return std::unexpected("/order_delay: " + valid.error());
         if (const auto valid = log->validate(); !valid)
             return std::unexpected("/log" + valid.error());
-        if (const auto valid = validate_sim_feeds(instruments, sim_feeder, feed_handler); !valid)
-            return valid;
+        if (const auto valid = nom::validate_instruments(instruments); !valid)
+            return std::unexpected("/instruments: " + valid.error());
+        if (const auto valid = sim_feed_handler.validate(instruments); !valid)
+            return std::unexpected("/sim_feed_handler" + valid.error());
         return account_manager.validate(instruments);
     }
 };
-NOM_JCONFIG(app_config, log, instruments, sim_feeder, feed_handler, order_delay, account_manager)
+NOM_JCONFIG(app_config, log, instruments, sim_feed_handler, order_delay, account_manager)
 
 template <typename Traits> struct order_logger
 {
@@ -88,14 +86,12 @@ struct assembly : nom::assembly<assembly,
                                 nom::sim::feed_delay_channel,
                                 nom::sim::order_delay_channel,
                                 nom::sim::exchange_simulator,
-                                nom::feed_handler,
-                                nom::sim_feeder>
+                                nom::sim_feed_handler>
 {
     using config = app_config;
 
-    struct custom_traits : nom::event_suppressors, nom::ob::builder_traits, nom::feed_handler_traits
+    struct custom_traits : nom::event_suppressors, nom::ob::builder_traits
     {
-        using supported_feeds = nom::simulated_feeds;
         static constexpr bool emit_ob_level_updates = true;
         using suppressed_requests = nom::type_list<nom::event::app_start, nom::event::app_stop>;
         using suppressed_responses = nom::type_list<nom::event::ticker, nom::event::trade>;
@@ -109,10 +105,11 @@ int main(int argc, char** argv)
         const auto arguments = nom::jcfg::parse_config_arguments(argc, argv, NOM_CONFIG_KEY_VALUE);
         if (arguments.help)
         {
-            std::cout << "Usage: example_strategy [options]\n"
-                         "Use --set /log/level=info for fills, rejections, closing balances and P&L.\n"
-                         "Use --set /log/level=debug to include order acceptances and cancellations.\n"
-                         "Set /sim_feeder/run_speed to 1 for real time, 2 for double speed, or null for full speed.\n";
+            std::cout
+                << "Usage: example_strategy [options]\n"
+                   "Use --set /log/level=info for fills, rejections, closing balances and P&L.\n"
+                   "Use --set /log/level=debug to include order acceptances and cancellations.\n"
+                   "Set /sim_feed_handler/run_speed to 1 for real time, 2 for double speed, or null for full speed.\n";
             nom::jcfg::print_config_help(std::cout);
             return 0;
         }

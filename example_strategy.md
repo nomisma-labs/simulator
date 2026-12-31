@@ -87,7 +87,7 @@ After building the app and setting `NOM_MD_DATA_DIR` as described in the
 
 ```sh
 build/dev/bin/example_strategy --config build/dev/config/example_strategy/example_strategy.json \
-    --set /sim_feeder/stop_after=1m --set /log/level=info
+    --set /sim_feed_handler/stop_after=1m --set /log/level=info
 ```
 
 - Switch to `--set /log/level=debug` to follow acceptances and cancellations.

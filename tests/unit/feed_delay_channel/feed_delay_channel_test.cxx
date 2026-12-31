@@ -150,6 +150,7 @@ namespace
                               sim::feed_delay_channel,
                               source>
     {
+        using custom_traits = simulation::custom_traits;
     };
 
     template <typename Event>

@@ -1,12 +1,33 @@
-# Proposal for replaying multiple exchanges in one simulation
+# Multi-exchange replay
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-The [sim_feeder application][app] implements [option 2](#option-2--register-child-feeds-with-one-replay-source).
-One [replay source][source] merges captures by receive time and sends each
-record to the child feed registered for its exchange.
+The [sim_feeder application][app] uses [nom::sim_feed_handler][handler] from
+`nom.feed_handler` to replay several exchanges on one clock. Both this app
+and the [synchronous feeder][sync] use the same replay node. Here, a
+[delay channel][delay] holds each update until its recorded receive time.
 
+## Run the example
+
+From the simulator repository, replay the first minute of the eight streams
+in the [sample configuration][config].
+
+```sh
+cmake --preset dev
+cmake --build --preset dev --target sim_feeder
+export NOM_MD_DATA_DIR="$PWD/external/feed_handler/external/example_data"
+build/dev/bin/sim_feeder --config build/dev/config/sim_feeder/sim_feeder.json \
+    --set /sim_feed_handler/stop_after=1m
+```
+
+The printer shows book updates, tickers and trades in delivery order.
+Append `--check-config=view` to inspect the resolved configuration without
+opening the captures.
+
+## Routing designs
+
+The application uses [option 2](#option-2--register-child-feeds-with-one-replay-source).
 The [OKX replay application][replay] connects one file feeder to one exchange's
 parser and native order book builder. To replay OKX and Deribit together, we
 need to route each record to the right parser while preserving the order of
@@ -17,7 +38,7 @@ in favor of the lower instrument ID. It selects the instrument before delivering
 each record. Both options keep one merge and one pair of `feed_started` and
 `feed_finished` events for a successful, nonempty replay.
 
-## Option 1 — Route by type in one assembly
+### Option 1 — Route by type in one assembly
 
 ```mermaid
 flowchart TB
@@ -53,82 +74,82 @@ exposes `feed_data()`, and each builder exposes `curr_native_ob()` and
 collide. Each builder needs access to its own parser's data, and one context
 owner must expose the native book vector for all instruments.
 
-## Option 2 — Register child feeds with one replay source
+### Option 2 — Register child feeds with one replay source
 
 ```mermaid
 flowchart TB
-    accTitle: The replay source dispatches each record to one registered child feed
-    source["File feeder with registered callbacks"] -->|okx_spot callback| okx
-    source -->|deribit_perp callback| deribit
-    subgraph handler["nom::feed_handler"]
-        okx["OKX child<br/>feed_parser → ob_builder"] -->|via bridge| parent["Parent relay"]
-        deribit["Deribit child<br/>feed_parser → ob_builder"] -->|via bridge| parent
+    accTitle: One replay node feeds a shared delay channel
+    subgraph handler["nom::sim_feed_handler"]
+        source["Internal sim_feeder"] -->|okx_spot callback| okx["OKX child"]
+        source -->|deribit_perp callback| deribit["Deribit child"]
+        okx -->|via bridge| out["Normalized events"]
+        deribit -->|via bridge| out
     end
-    parent --> out["Platform events"]
+    out --> channel["feed_delay_channel"]
+    channel -->|Book start and levels| builder["sim_ob_builder"]
+    channel -->|Book finish, ticker or trade| printer["ob_printer"]
+    builder -.->|curr_sim_ob| printer
 ```
 
-Use the [supported_feeds trait][traits] to select a family of simulated
-exchange handlers. Each configured exchange gets a child assembly with its own
-parser and builder. A replay input node takes the live subscriber's place.
+The [supported_feeds trait][traits] selects the exchanges available to the
+assembly. Each configured exchange gets a [child assembly][child] with its
+own parser and native book builder.
 
-1. During construction, each child's [sim_feed_input][input] registers a
-   callback under its exchange. The source checks the routes at `app_start`.
-2. For each record, the source calls the selected callback synchronously with
-   the instrument and `market_data`. The child exposes the selected instrument
-   through `feed_instrument()` before delivering the record to its parser.
-3. The builder updates the native book owned by [nom::feed_handler][handler].
-   The child's [bridge][bridge] provides access to those books and forwards
-   platform events to the parent with the current instrument and receive time.
+1. During construction, `sim_feed_handler` looks up each active child with
+   `get_feed<Exchange>()` and binds a callback to its internal feeder.
+2. For each record, the callback sets the child's instrument and receive
+   time and calls `feed->respond(record)`. The feeder can reuse the input
+   buffer once that call returns.
+3. The child updates the native books owned by `sim_feed_handler`. Its
+   [bridge][bridge] publishes the instrument and receive time with the
+   first normalized event of each update.
 
-This keeps each parser's context local. The callbacks remain registered for
-the lifetime of the assembly.
+## Replay configuration and timing
 
-### Replay configuration and timing
+Under `sim_feed_handler`, map each exchange to its symbols and capture
+folders. For example, `/sim_feed_handler/coinbase_spot/coinbase_spot.BTC-USD`
+selects the folder for the Coinbase spot capture. Several symbols can share
+a folder. [Validation][validation] checks that each symbol belongs to its
+exchange and appears in `instruments`. Additional instruments can remain unused.
 
-In the [application configuration][config], add an entry under `feed_handler`
-for each exchange. An empty object enables the child. Under `sim_feeder`, map
-each qualified symbol to its capture folder. Several symbols can share a
-folder. [Validation][validation] checks that each symbol appears in
-`instruments` and that the input exchanges match the enabled children.
-Additional instruments can remain unused.
+At `app_start` the handler forwards the request to its children and opens
+the streams. Startup fails if all streams are empty. The application calls
+`ctx.run_feeder()` once. The feeder sends `feed_started` before the first
+record and `feed_finished` after the last.
 
-`sim_feeder` and `file_feeder` share the per-symbol reader. Each runs its own
-replay loop. At `app_start`, `sim_feeder` closes registration, checks the
-routes and opens the streams. Startup fails if all streams are empty.
-After startup the application calls `ctx.run_feeder()` once. The feeder sends
-`feed_started` before the first record and `feed_finished` after the last.
+- `stop_after` limits all streams to a single interval from the first receive
+  time. With a first record at 09:00 and `5m`, replay includes records through
+  09:05, even for a stream starting at 09:03. Use whole minutes or hours.
+  Omit the field or set it to `null` to include all records.
+- `run_speed` controls wall-clock pacing. Use `1` for real time, `2` for
+  double speed or `null` for full speed. The delay channel uses the same
+  recorded timestamps at every speed.
 
-Replay starts with the first record so each book receives its initial
-snapshot. To limit replay, set `stop_after` to a positive whole number of
-minutes or hours, such as `5m` or `2h`. All streams share one cutoff. If the
-first record arrives at 09:00 and `stop_after` is `5m`, replay ends at 09:05
-for every stream, including one that starts at 09:03. The feeder includes
-records at the cutoff. Omit `stop_after` or set it to `null` to replay all
-records.
+## Delayed delivery
 
-## Recommendation for review
+Each child advances `nom::sim::time_service` to the exchange timestamp
+before changing the native book. This can release a pending update from
+another exchange. The channel saves the instrument and receive time with
+each update, so the [simulation book builder][sim] and printer see the
+correct `current_instrument()` when its timer fires.
 
-Start with option 2. It keeps the exchange parsers and builders unchanged
-and lets `nom::feed_handler` own all native books, as it does for live feeds.
-Reuse the file feeder's merge logic and deliver records through the registered
-callbacks. This leaves `nom::feed_handler` as the sole provider of
-`feed_instrument()` in the parent context.
-
-In either design, one [simulation book builder][sim] reconstructs separate
-books from the platform events. For a first check, interleave OKX spot and
-Deribit perpetual captures, including records with equal receive times.
-Verify that the merged order follows the feeder's tie rule, each native book
-matches its simulated book after every update, and each instrument produces
-the same events as in its standalone replay.
+The native book can already contain later changes when the printer reads
+`curr_sim_ob()`. The synchronous feeder can compare the two books immediately
+after every update. The [delayed replay test][test] checks delivery order
+and book contents at the recorded receive times. At `feed_finished`, the
+clock drains deliveries through the last receive time before the printer
+reports completion.
 
 [app]: ../../apps/sim_feeder/main.cpp
-[source]: ../../src/sim_feed_handler/sim_feeder.cppm
+[handler]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler.cppm
+[sync]: ../../external/feed_handler/apps/sim_feeder/README.md
+[delay]: md_delay_channel.md
 [replay]: ../../external/feed_handler/apps/okx/okx_feed_replay/main.cpp
-[feeder]: ../../external/feed_handler/docs/feed_handler/README.md#feed-replay-workflow
+[feeder]: ../../external/feed_handler/docs/feed_handler/file_feeder.md
 [traits]: ../../external/feed_handler/src/feed_handler/traits.cppm
-[input]: ../../src/sim_feed_handler/sim_feed_input.cppm
-[handler]: ../../external/feed_handler/src/feed_handler/feed_handler.cppm
-[bridge]: ../../src/sim_feed_handler/sim_feed_handler_bridge.cppm
+[child]: ../../external/feed_handler/src/feed_handler/sim/sim_exchange_feed_handler.cppm
+[bridge]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler_bridge.cppm
 [config]: ../../apps/sim_feeder/config/sim_feeder.json
-[validation]: ../../apps/validate_sim_feeds.h
-[sim]: ../../external/feed_handler/docs/feed_handler/README.md#simulation-book
+[validation]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler_config.cppm
+[sim]: ../../external/feed_handler/docs/feed_handler/sim_ob_builder.md
+[test]: ../../tests/integration/sim_feeder_test.py

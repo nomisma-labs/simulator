@@ -55,26 +55,32 @@
             "min_ord_size": 1
         }
     ],
-    "feed_handler": {
-        "deribit_spot": {},
-        "deribit_perp": {},
-        "coinbase_spot": {},
-        "coinbase_perp": {},
-        "crypto_com_spot": {},
-        "crypto_com_perp": {},
-        "htx_spot": {},
-        "htx_perp": {}
-    },
-    "sim_feeder": {
+    "sim_feed_handler": {
         "run_speed": null,
         "stop_after": "40m",
-        "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261224-063508-937",
-        "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261224-063508-936",
-        "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261224-063508-936",
-        "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261224-063508-935",
-        "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261224-063508-937",
-        "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261224-063508-936",
-        "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261224-063508-939",
-        "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261224-063508-938"
+        "deribit_spot": {
+            "deribit_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-spot-20261224-063508-937"
+        },
+        "deribit_perp": {
+            "deribit_perp.BTC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/deribit-perp-20261224-063508-936"
+        },
+        "coinbase_spot": {
+            "coinbase_spot.BTC-USD": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-spot-20261224-063508-936"
+        },
+        "coinbase_perp": {
+            "coinbase_perp.BTC_USDC-PERPETUAL": "{jcfg:run-var NOM_MD_DATA_DIR}/coinbase-perp-20261224-063508-935"
+        },
+        "crypto_com_spot": {
+            "crypto_com_spot.BTC_USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-spot-20261224-063508-937"
+        },
+        "crypto_com_perp": {
+            "crypto_com_perp.BTCUSD-PERP": "{jcfg:run-var NOM_MD_DATA_DIR}/crypto_com-perp-20261224-063508-936"
+        },
+        "htx_spot": {
+            "htx_spot.btcusdt": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-spot-20261224-063508-939"
+        },
+        "htx_perp": {
+            "htx_perp.BTC-USDT": "{jcfg:run-var NOM_MD_DATA_DIR}/htx-perp-20261224-063508-938"
+        }
     }
 }

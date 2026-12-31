@@ -17,10 +17,12 @@
 
 ### [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
 
-- [Option 1 — Route by type in one assembly](docs/simulator/sim_feed_handler_proposal.md#option-1--route-by-type-in-one-assembly)
-- [Option 2 — Register child feeds with one replay source](docs/simulator/sim_feed_handler_proposal.md#option-2--register-child-feeds-with-one-replay-source)
-  - [Replay configuration and timing](docs/simulator/sim_feed_handler_proposal.md#replay-configuration-and-timing)
-- [Recommendation for review](docs/simulator/sim_feed_handler_proposal.md#recommendation-for-review)
+- [Run the example](docs/simulator/sim_feed_handler_proposal.md#run-the-example)
+- [Routing designs](docs/simulator/sim_feed_handler_proposal.md#routing-designs)
+  - [Option 1 — Route by type in one assembly](docs/simulator/sim_feed_handler_proposal.md#option-1--route-by-type-in-one-assembly)
+  - [Option 2 — Register child feeds with one replay source](docs/simulator/sim_feed_handler_proposal.md#option-2--register-child-feeds-with-one-replay-source)
+- [Replay configuration and timing](docs/simulator/sim_feed_handler_proposal.md#replay-configuration-and-timing)
+- [Delayed delivery](docs/simulator/sim_feed_handler_proposal.md#delayed-delivery)
 
 ## Market data delivery
 
@@ -152,8 +154,8 @@ adds a separate delay for orders traveling back to the exchange.
   trading and shared development tools.
 - [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
   compares routing records by type in a single assembly with registering a
-  callback for each exchange. It explains how `sim_feeder` matches capture
-  streams to child feeds and applies one replay cutoff to all streams.
+  callback for each exchange. It explains how `nom::sim_feed_handler` matches
+  streams to child feeds and how the simulator delays delivery.
 - [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md)
   explains why a complete book update travels as a batch and how pending events retain their
   instrument. The BTC and ETH example shows what happens when a different instrument advances
@@ -218,6 +220,6 @@ building, testing and maintaining a Nomisma project.
 - Add a short comparison of the replay examples to [docs/README.md](docs/README.md).
   Show when the single-exchange pipeline in
   [apps/okx/sim_okx_feeder/main.cpp](apps/okx/sim_okx_feeder/main.cpp) is enough
-  and how [apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) uses the shared
-  replay source in [src/sim_feed_handler/sim_feeder.cppm](src/sim_feed_handler/sim_feeder.cppm)
+  and how [apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) uses
+  [nom::sim_feed_handler](external/feed_handler/src/feed_handler/sim/sim_feed_handler.cppm)
   to route several markets through one delay channel.

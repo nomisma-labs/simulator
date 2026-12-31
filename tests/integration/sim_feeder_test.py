@@ -73,14 +73,18 @@ def check_replay(binary, root):
             {"symbol": symbol, "tick_size": 0.1, "lot_size": 1e-8, "min_ord_size": 1e-5}
             for symbol in (eth, unused, perp, btc)
         ],
-        "sim_feeder": {btc: str(okx), eth: str(okx), perp: str(deribit)},
-        "feed_handler": {"okx_spot": {}, "deribit_perp": {}},
+        "sim_feed_handler": {
+            "okx_spot": {btc: str(okx), eth: str(okx)},
+            "deribit_perp": {perp: str(deribit)},
+        },
     }
     config_file = root / "sim_feeder.json"
     command = [binary, "--config", config_file]
     config_file.write_text(json.dumps(config))
-    checked = subprocess.run([*command, "--check-config"], capture_output=True, text=True, check=True)
-    assert '"file_feeder"' not in checked.stdout, checked.stdout
+    checked = json.loads(subprocess.check_output([*command, "--check-config=view"], text=True))
+    assert "sim_feeder" not in checked and "feed_handler" not in checked, checked
+    for exchange, feeds in config["sim_feed_handler"].items():
+        assert checked["sim_feed_handler"][exchange] == feeds, checked
 
     # Start in a positive scheduler hour. Each row originates 1 ms before receipt.
     first = 3_610_000_000
@@ -129,29 +133,29 @@ def check_replay(binary, root):
     ], result.stdout
 
     # Both exchanges have an update exactly one minute after the first record.
-    config["sim_feeder"]["stop_after"] = "1m"
-    config["sim_feeder"]["run_speed"] = None
+    config["sim_feed_handler"]["stop_after"] = "1m"
+    config["sim_feed_handler"]["run_speed"] = None
     config_file.write_text(json.dumps(config))
     limited = subprocess.run(command, capture_output=True, text=True, check=True)
     end = next(i for i, line in enumerate(lines) if f"{eth} finish_ob_update {hour}" in line)
     assert limited.stdout.splitlines() == [*lines[:end], expected_finish(minute)], limited.stdout
 
     # Compress the minute into 10 ms while preserving the order and cutoff across exchanges.
-    paced = subprocess.check_output([*command, "--set", "/sim_feeder/run_speed=6000"], text=True)
+    paced = subprocess.check_output([*command, "--set", "/sim_feed_handler/run_speed=6000"], text=True)
     assert paced == limited.stdout, paced
 
     # The record one microsecond past the hour is excluded.
-    through_hour = [*command, "--set", "/sim_feeder/stop_after=1h"]
+    through_hour = [*command, "--set", "/sim_feed_handler/stop_after=1h"]
     result = subprocess.run(through_hour, capture_output=True, text=True, check=True)
     assert result.stdout.splitlines() == [*lines[:-3], expected_finish(hour)], result.stdout
 
-    cleared = subprocess.run([*command, "--set", "/sim_feeder/stop_after=null"],
+    cleared = subprocess.run([*command, "--set", "/sim_feed_handler/stop_after=null"],
                              capture_output=True, text=True, check=True)
     assert cleared.stdout.splitlines() == lines, cleared.stdout
 
     # Durations beyond the clock range allow the complete capture to replay.
     for duration in ("999999999999h", "18446744073709551616m", None):
-        config["sim_feeder"]["stop_after"] = duration
+        config["sim_feed_handler"]["stop_after"] = duration
         config_file.write_text(json.dumps(config))
         unlimited = subprocess.run(command, capture_output=True, text=True, check=True)
         assert unlimited.stdout.splitlines() == lines, unlimited.stdout
@@ -168,20 +172,24 @@ def check_replay(binary, root):
     assert failed.stdout.splitlines() == lines[:end], failed.stdout
 
     for duration in ("", "0m", "-1h", "1.5h", "30s", "1h30m", "10", 1):
-        config["sim_feeder"]["stop_after"] = duration
+        config["sim_feed_handler"]["stop_after"] = duration
         config_file.write_text(json.dumps(config))
         result = subprocess.run([*command, "--check-config"], capture_output=True, text=True)
         assert result.returncode != 0 and "stop_after" in result.stderr, result
-    del config["sim_feeder"]["stop_after"]
+    del config["sim_feed_handler"]["stop_after"]
 
+    unsupported = "binance_spot.BTCUSDT"
     for invalid, diagnostic in (
-        ({"sim_feeder": {"stop_after": "2m"}}, "/sim_feeder"),
-        ({"sim_feeder": {**config["sim_feeder"], btc: ""}}, f"/sim_feeder/{btc}"),
+        ({"sim_feed_handler": {"stop_after": "2m"}}, "/sim_feed_handler"),
+        ({"sim_feed_handler": {"okx_spot": {btc: ""}}}, btc),
+        ({"sim_feed_handler": {"okx_spot": {perp: str(deribit)}}}, perp),
+        ({"sim_feed_handler": {"deribit_perp": {}}}, "deribit_perp"),
+        ({"sim_feed_handler": {**config["sim_feed_handler"], "run_speed": 0}}, "run_speed"),
         ({"instruments": config["instruments"][:-1]}, btc),
-        ({"feed_handler": {**config["feed_handler"], "deribit_perp": []}}, "deribit_perp"),
-        ({"feed_handler": {**config["feed_handler"], "binance_spot": {}}}, "binance_spot"),
-        ({"feed_handler": {"okx_spot": {}}}, "deribit_perp"),
-        ({"feed_handler": {**config["feed_handler"], "okx_perp": {}}}, "okx_perp"),
+        ({
+            "instruments": [{**config["instruments"][0], "symbol": unsupported}],
+            "sim_feed_handler": {"binance_spot": {unsupported: str(okx)}},
+        }, "binance_spot"),
     ):
         config_file.write_text(json.dumps({**config, **invalid}))
         result = subprocess.run([*command, "--check-config"], capture_output=True, text=True)
