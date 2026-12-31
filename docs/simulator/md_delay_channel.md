@@ -5,7 +5,7 @@
 
 ## Purpose
 
-[`nom::sim::feed_delay_channel`][channel] controls **when a strategy sees a market
+[nom::sim::feed_delay_channel][channel] controls **when a strategy sees a market
 data update and which instrument it belongs to**. The native order book can
 already contain a change while the simulated book still shows the previous
 state. Reading the native book from the strategy would expose that change early.
@@ -44,7 +44,7 @@ flowchart TB
 
 The [file feeder][feeder] merges records by `recv_ts` and selects the source
 instrument before handing each record to the parser. A record can contain
-multiple rows. For each row, [`time_originator`][originator] calls
+multiple rows. For each row, [time_originator][originator] calls
 `ctx.update_time(orig_ts)` before forwarding the first event. Late rows
 pass through at the current simulation time.
 
@@ -199,9 +199,9 @@ timer that needs a specific symbol should call `get_sim_ob(id)`.
 
 ### Who advances time
 
-If `t` is in the past, [`event_scheduler::update_time(t)`][scheduler] returns
+If `t` is in the past, [event_scheduler::update_time(t)][scheduler] returns
 `false` without changing the clock or pending timers. Otherwise it dispatches
-at most one timer strictly before `t` per call. [`time_service`][time] repeats
+at most one timer strictly before `t` per call. [time_service][time] repeats
 the call after each dispatch until the clock reaches `t`.
 Equal deadlines use ascending scheduler slot ID. The channel
 keeps its own FIFO order and never polls the clock. An overdue deadline is

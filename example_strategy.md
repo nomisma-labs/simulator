@@ -11,7 +11,7 @@ Keep the repository guides and indexes unchanged until we review the journal tog
 ### Orders and balances
 
 The [example assembly](apps/example_strategy/main.cpp) places
-[`nom::sim::account_manager`](src/account_manager/account_manager.cppm)
+[nom::sim::account_manager](src/account_manager/account_manager.cppm)
 between the order manager and the gateway. The exchange simulator handles
 multiple markets. Each instrument has its own balances, even when two
 instruments share an asset on the same exchange.
