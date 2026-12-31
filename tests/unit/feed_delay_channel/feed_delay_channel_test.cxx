@@ -150,6 +150,10 @@ namespace
                               sim::feed_delay_channel,
                               source>
     {
+        struct custom_traits : ob::builder_traits
+        {
+            static constexpr bool emit_ob_level_updates = true;
+        };
     };
 
     template <typename Event>

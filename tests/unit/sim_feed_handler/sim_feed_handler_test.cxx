@@ -59,8 +59,9 @@ namespace
             }
         };
 
-        struct custom_traits : event_suppressors
+        struct custom_traits : event_suppressors, ob::builder_traits
         {
+            static constexpr bool emit_ob_level_updates = true;
             using suppressed_requests = type_list<event::app_start, event::app_stop>;
             using suppressed_responses = type_list<event::trade, event::ticker>;
         };
