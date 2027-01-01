@@ -142,15 +142,15 @@ clock drains deliveries through the last receive time before the printer
 reports completion.
 
 [app]: ../../apps/sim_feeder/main.cpp
-[handler]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler.cppm
-[sync]: ../../external/feed_handler/apps/sim_feeder/README.md
+[handler]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_feed_handler.cppm
+[sync]: https://github.com/nomisma-labs/feed_handler/blob/master/apps/sim_feeder/README.md
 [delay]: md_delay_channel.md
-[replay]: ../../external/feed_handler/apps/okx/okx_feed_replay/main.cpp
-[feeder]: ../../external/feed_handler/docs/feed_handler/file_feeder.md
-[traits]: ../../external/feed_handler/src/feed_handler/sim/sim_traits.cppm
-[child]: ../../external/feed_handler/src/feed_handler/sim/sim_exchange_feed_handler.cppm
-[bridge]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler_bridge.cppm
+[replay]: https://github.com/nomisma-labs/feed_handler/blob/master/apps/okx/okx_feed_replay/main.cpp
+[feeder]: https://github.com/nomisma-labs/feed_handler/blob/master/docs/feed_handler/file_feeder.md
+[traits]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_traits.cppm
+[child]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_exchange_feed_handler.cppm
+[bridge]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_feed_handler_bridge.cppm
 [config]: ../../apps/sim_feeder/config/sim_feeder.json
-[validation]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler_config.cppm
-[sim]: ../../external/feed_handler/docs/feed_handler/sim_ob_builder.md
+[validation]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_feed_handler_config.cppm
+[sim]: https://github.com/nomisma-labs/feed_handler/blob/master/docs/feed_handler/sim_ob_builder.md
 [test]: ../../tests/integration/sim_feeder_test.py

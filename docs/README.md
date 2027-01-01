@@ -1,7 +1,7 @@
 # Documentation
 
 - [Multi-exchange replay][replay] shows how to run `sim_feeder` and how
-  `nom::sim_feed_handler` routes captures through a shared delay channel.
+  `nom::sim::feed_handler` routes captures through a shared delay channel.
 - [Multi-exchange paper trading][paper] shows how to run `example_strategy`, follow a limit order
   through the gateway and interpret fills and cancellations.
 - [Market data delay channel][md-delay] covers the `sim_okx_feeder` pipeline, order book

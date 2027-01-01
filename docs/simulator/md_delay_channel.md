@@ -312,12 +312,12 @@ above showed each book's latest delivered state at all 11,895 finishes.
 [app]: ../../apps/okx/sim_okx_feeder/main.cpp
 [config]: ../../apps/okx/sim_okx_feeder/config/sim_okx_feeder.json
 [multi]: sim_feed_handler_proposal.md
-[feeder]: ../../external/feed_handler/src/feed_handler/sim/file_feeder.cppm
+[feeder]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/file_feeder.cppm
 [originator]: ../../src/simulator/time_originator.cppm
-[native]: ../../external/feed_handler/src/feed_handler/okx/okx_ob_builder.cppm
-[sim]: ../../external/feed_handler/src/feed_handler/ob/sim/sim_ob_builder.cppm
-[events]: ../../external/feed_handler/src/feed_handler/ob_events.cppm
-[store]: ../../external/feed_handler/src/feed_handler/instrument_store.cppm
+[native]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/okx/okx_ob_builder.cppm
+[sim]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/ob/sim/sim_ob_builder.cppm
+[events]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/ob_events.cppm
+[store]: https://github.com/nomisma-labs/market/blob/master/src/market/instrument_store.cppm
 [scheduler]: ../../src/simulator/event_scheduler.cppm
 [time]: ../../src/simulator/time_service.cppm
 [channel-tests]: ../../tests/unit/feed_delay_channel/feed_delay_channel_test.cxx

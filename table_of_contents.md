@@ -221,5 +221,5 @@ building, testing and maintaining a Nomisma project.
   Show when the single-exchange pipeline in
   [apps/okx/sim_okx_feeder/main.cpp](apps/okx/sim_okx_feeder/main.cpp) is enough
   and how [apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) uses
-  [nom::sim::feed_handler](external/feed_handler/src/feed_handler/sim/sim_feed_handler.cppm)
+  [nom::sim::feed_handler](https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_feed_handler.cppm)
   to route several markets through one delay channel.

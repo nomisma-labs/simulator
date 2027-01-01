@@ -7,7 +7,7 @@ and versions follow [Semantic Versioning][semver]; how to release:
 ## [Unreleased]
 
 - Resolve ambiguous allocation functions in the event scheduler on macOS with Clang 22.
-- Pin `feed_handler` v0.16.0 and require `nom_core` v0.9.1.
+- Pin `feed_handler` v0.17.1 and require `nom_core` v0.9.1.
 - Use `nom::sim::feed_handler` from `nom.feed_handler` in `sim_feeder` and
   `example_strategy`. Both apps keep delayed delivery and now read exchange
   captures, `stop_after` and `run_speed` from one `sim_feed_handler` section.
