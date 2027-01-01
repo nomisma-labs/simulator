@@ -13,4 +13,4 @@ add_subdirectory(strategy)
 nom_install_package(
     TARGETS simulator simulator_order_manager simulator_order_gateway
         simulator_account_manager simulator_exchange_simulator simulator_strategy
-    DEPENDENCIES "nom_core 0.9.1" "feed_handler 0.15.0" Boost)
+    DEPENDENCIES "nom_core 0.9.1" "feed_handler 0.16.0" Boost)

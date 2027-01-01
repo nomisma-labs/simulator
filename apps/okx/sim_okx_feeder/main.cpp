@@ -16,7 +16,7 @@ struct app_config
 {
     nom::cfg_types::cfg_defaulted<nom::log_config> log;
     nom::cfg_vector<nom::instrument> instruments;
-    nom::file_feeder_config file_feeder;
+    nom::sim::file_feeder_config file_feeder;
 
     std::expected<void, std::string> validate() const
     {
@@ -84,12 +84,12 @@ struct assembly : nom::assembly<assembly,
                                 nom::sim::time_service,
                                 nom::instrument_store,
                                 ob_printer,
-                                nom::ob::sim_ob_builder,
+                                nom::sim::ob_builder,
                                 nom::sim::feed_delay_channel,
                                 nom::okx::ob_builder,
                                 nom::sim::time_originator,
                                 nom::okx::feed_parser,
-                                nom::file_feeder>
+                                nom::sim::file_feeder>
 {
     using config = app_config;
 

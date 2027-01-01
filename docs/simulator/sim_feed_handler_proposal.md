@@ -3,7 +3,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-The [sim_feeder application][app] uses [nom::sim_feed_handler][handler] from
+The [sim_feeder application][app] uses [nom::sim::feed_handler][handler] from
 `nom.feed_handler` to replay several exchanges on one clock. Both this app
 and the [synchronous feeder][sync] use the same replay node. Here, a
 [delay channel][delay] holds each update until its recorded receive time.
@@ -33,7 +33,7 @@ parser and native order book builder. To replay OKX and Deribit together, we
 need to route each record to the right parser while preserving the order of
 records across both exchanges.
 
-[file_feeder][feeder] already merges streams by receive time, breaking ties
+[sim::file_feeder][feeder] already merges streams by receive time, breaking ties
 in favor of the lower instrument ID. It selects the instrument before delivering
 each record. Both options keep one merge and one pair of `feed_started` and
 `feed_finished` events for a successful, nonempty replay.
@@ -43,7 +43,7 @@ each record. Both options keep one merge and one pair of `feed_started` and
 ```mermaid
 flowchart TB
     accTitle: Exchange tags select a parser in a flat assembly
-    feeder["file_feeder"] --> router["market_data router"]
+    feeder["sim::file_feeder"] --> router["market_data router"]
     router -->|okx_spot tag| op["okx::feed_parser"]
     router -->|deribit_perp tag| dp["deribit::feed_parser"]
     op --> ob["okx::ob_builder"]
@@ -79,28 +79,29 @@ owner must expose the native book vector for all instruments.
 ```mermaid
 flowchart TB
     accTitle: One replay node feeds a shared delay channel
-    subgraph handler["nom::sim_feed_handler"]
+    subgraph handler["nom::sim::feed_handler"]
         source["Internal sim_feeder"] -->|okx_spot callback| okx["OKX child"]
         source -->|deribit_perp callback| deribit["Deribit child"]
         okx -->|via bridge| out["Normalized events"]
         deribit -->|via bridge| out
     end
     out --> channel["feed_delay_channel"]
-    channel -->|Book start and levels| builder["sim_ob_builder"]
+    channel -->|Book start and levels| builder["sim::ob_builder"]
     channel -->|Book finish, ticker or trade| printer["ob_printer"]
     builder -.->|curr_sim_ob| printer
 ```
 
-The [supported_feeds trait][traits] selects the exchanges available to the
-assembly. Each configured exchange gets a [child assembly][child] with its
-own parser and native book builder.
+The assembly selects exchanges with [nom::sim::feed_handler_traits][traits]
+and `nom::sim::supported_feeds`. Each selected exchange with a capture
+configuration gets a [child assembly][child] with its own parser and
+native book builder.
 
-1. During construction, `sim_feed_handler` looks up each active child with
+1. During construction, `nom::sim::feed_handler` looks up each active child with
    `get_feed<Exchange>()` and binds a callback to its internal feeder.
 2. For each record, the callback sets the child's instrument and receive
    time and calls `feed->respond(record)`. The feeder can reuse the input
    buffer once that call returns.
-3. The child updates the native books owned by `sim_feed_handler`. Its
+3. The child updates the native books owned by `nom::sim::feed_handler`. Its
    [bridge][bridge] publishes the instrument and receive time with the
    first normalized event of each update.
 
@@ -146,7 +147,7 @@ reports completion.
 [delay]: md_delay_channel.md
 [replay]: ../../external/feed_handler/apps/okx/okx_feed_replay/main.cpp
 [feeder]: ../../external/feed_handler/docs/feed_handler/file_feeder.md
-[traits]: ../../external/feed_handler/src/feed_handler/traits.cppm
+[traits]: ../../external/feed_handler/src/feed_handler/sim/sim_traits.cppm
 [child]: ../../external/feed_handler/src/feed_handler/sim/sim_exchange_feed_handler.cppm
 [bridge]: ../../external/feed_handler/src/feed_handler/sim/sim_feed_handler_bridge.cppm
 [config]: ../../apps/sim_feeder/config/sim_feeder.json

@@ -36,7 +36,7 @@ Each line starts with the UTC time when the strategy receives the report.
 
 ```mermaid
 flowchart LR
-    subgraph handler ["nom::sim_feed_handler"]
+    subgraph handler ["nom::sim::feed_handler"]
         F[sim_feeder] -->|Route by exchange| P
         P[Exchange parser] --> T[time_originator] --> B[Native book]
     end

@@ -73,15 +73,15 @@ namespace
                              sim::time_service,
                              instrument_store,
                              delivery_probe,
-                             ob::sim_ob_builder,
+                             sim::ob_builder,
                              sim::feed_delay_channel,
-                             sim_feed_handler>
+                             sim::feed_handler>
     {
         struct config
         {
             cfg_vector<instrument> instruments{{{}, symbol{"okx_spot.BTC-USDT"}, {0.1}, {1e-8}, {1e-5}},
                                                {{}, symbol{"coinbase_spot.BTC-USD"}, {0.01}, {1e-8}, {1e-8}}};
-            sim_feed_handler_config sim_feed_handler;
+            sim::feed_handler_config sim_feed_handler;
 
             std::expected<void, std::string> validate() const
             {
@@ -89,9 +89,9 @@ namespace
             }
         };
 
-        struct custom_traits : event_suppressors, feed_handler_traits, ob::builder_traits
+        struct custom_traits : event_suppressors, sim::feed_handler_traits, ob::builder_traits
         {
-            using supported_feeds = nom::supported_feeds<exchange::okx_spot, exchange::coinbase_spot>;
+            using supported_feeds = nom::sim::supported_feeds<exchange::okx_spot, exchange::coinbase_spot>;
             static constexpr bool emit_ob_level_updates = true;
             using suppressed_requests = type_list<event::app_start, event::app_stop>;
             using suppressed_responses = type_list<event::ticker>;

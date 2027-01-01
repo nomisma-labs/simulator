@@ -23,7 +23,7 @@ the data path and book access. Dashed arrows show clock and timer operations.
 
 ```mermaid
 flowchart TB
-    F["file_feeder"] --> P["okx::feed_parser"]
+    F["sim::file_feeder"] --> P["okx::feed_parser"]
     P -->|First event of a row| O["time_originator"]
     P -->|Levels and depth finish| N["okx::ob_builder"]
     O --> N
@@ -32,7 +32,7 @@ flowchart TB
     N -->|Update| A["Native books"]
     Q -. "Arm for recv_ts" .-> T
     T -. "One callback per update" .-> Q
-    Q -->|Book start and levels| S["ob::sim_ob_builder"]
+    Q -->|Book start and levels| S["sim::ob_builder"]
     Q -->|Finish, ticker or trade| R["ob_printer"]
     S -->|Write| B["Simulated books"]
     R -->|Read on finish| B
@@ -84,7 +84,7 @@ stateDiagram-v2
 
 The channel copies `ctx.feed_instrument()` and `ctx.feed_recv_ts()`
 when it receives the first event. In [multi-exchange replay][multi], each
-child of `nom::sim_feed_handler` advances exchange time first. Timers that
+child of `nom::sim::feed_handler` advances exchange time first. Timers that
 fire during that call still see the previous feed context in the parent.
 The bridge publishes the new instrument and receive time on the first
 normalized event.
@@ -246,7 +246,7 @@ new ETH row. The channel queues that update for 440.148 ms.
 sequenceDiagram
     participant T as time_service
     participant Q as feed_delay_channel
-    participant S as sim_ob_builder
+    participant S as sim::ob_builder
     participant P as ob_printer
     Note over T,P: feed_instrument() stays ETH during update_time(405 ms)
     T->>Q: 315.413 ms

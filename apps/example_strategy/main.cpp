@@ -21,7 +21,7 @@ struct app_config
 {
     nom::cfg_defaulted<nom::log_config> log;
     nom::cfg_vector<nom::instrument> instruments;
-    nom::sim_feed_handler_config sim_feed_handler;
+    nom::sim::feed_handler_config sim_feed_handler;
     nom::sim::order_delay_config order_delay;
     nom::sim::account_manager_config account_manager;
 
@@ -82,11 +82,11 @@ struct assembly : nom::assembly<assembly,
                                 order_logger,
                                 nom::order_manager,
                                 nom::sim::account_manager,
-                                nom::ob::sim_ob_builder,
+                                nom::sim::ob_builder,
                                 nom::sim::feed_delay_channel,
                                 nom::sim::order_delay_channel,
                                 nom::sim::exchange_simulator,
-                                nom::sim_feed_handler>
+                                nom::sim::feed_handler>
 {
     using config = app_config;
 

@@ -154,7 +154,7 @@ adds a separate delay for orders traveling back to the exchange.
   trading and shared development tools.
 - [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
   compares routing records by type in a single assembly with registering a
-  callback for each exchange. It explains how `nom::sim_feed_handler` matches
+  callback for each exchange. It explains how `nom::sim::feed_handler` matches
   streams to child feeds and how the simulator delays delivery.
 - [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md)
   explains why a complete book update travels as a batch and how pending events retain their
@@ -221,5 +221,5 @@ building, testing and maintaining a Nomisma project.
   Show when the single-exchange pipeline in
   [apps/okx/sim_okx_feeder/main.cpp](apps/okx/sim_okx_feeder/main.cpp) is enough
   and how [apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) uses
-  [nom::sim_feed_handler](external/feed_handler/src/feed_handler/sim/sim_feed_handler.cppm)
+  [nom::sim::feed_handler](external/feed_handler/src/feed_handler/sim/sim_feed_handler.cppm)
   to route several markets through one delay channel.

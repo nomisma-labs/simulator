@@ -102,7 +102,7 @@ namespace
     struct simulation : assembly<simulation,
                                  sim::time_service,
                                  observer,
-                                 ob::sim_ob_builder,
+                                 sim::ob_builder,
                                  row_start_observer,
                                  sim::feed_delay_channel,
                                  okx::ob_builder,
@@ -145,7 +145,7 @@ namespace
     struct channel : assembly<channel,
                               manual_clock,
                               observer,
-                              ob::sim_ob_builder,
+                              sim::ob_builder,
                               row_start_observer,
                               sim::feed_delay_channel,
                               source>
