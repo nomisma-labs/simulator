@@ -37,7 +37,7 @@ Each line starts with the UTC time when the strategy receives the report.
 ```mermaid
 flowchart LR
     subgraph handler ["nom::sim::feed_handler"]
-        F[sim_feeder] -->|Route by exchange| P
+        F[Capture streams] -->|Route by exchange| P
         P[Exchange parser] --> T[time_originator] --> B[Native book]
     end
     B -->|Completed books and trades| X[Exchange simulator]
@@ -66,10 +66,10 @@ test][test] checks this sequence with a second instrument advancing the clock.
 | [nom.order_gateway][gateway] | Queue requests and reports independently in FIFO order. Each direction uses one timer even at zero delay. |
 | [nom.exchange_simulator][exchange] | Match against `get_native_ob(instrument_id)` at arrival and process later book updates and trades. |
 
-The [order events][events] carry values across timer callbacks. The manager
-applies each report before notifying the strategy. A partial fill leaves a
-pending cancellation in place. If the last fill beats the cancellation, a
-late cancel rejection cannot reopen the order.
+`nom.order_manager` exports the [order events][events] that carry values across
+timer callbacks. The manager applies each report before notifying the strategy.
+A partial fill leaves a pending cancellation in place. If the last fill beats the
+cancellation, a late cancel rejection cannot reopen the order.
 
 ## Model limits
 
@@ -91,4 +91,4 @@ late cancel rejection cannot reopen the order.
 [manager]: ../../src/order_manager/order_manager.cppm
 [gateway]: ../../src/order_gateway/order_gateway.cppm
 [exchange]: ../../src/exchange_simulator/exchange_simulator.cppm
-[events]: ../../src/simulator/order_events.cppm
+[events]: ../../src/order_manager/order_events.cppm

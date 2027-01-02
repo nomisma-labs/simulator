@@ -1,7 +1,9 @@
 # simulator
 
 <!-- repo-description:begin -->
-This repository is the starting point for Nomisma's trading simulation platform.
+This demo replays recorded market data and simulates orders against the exchange book.
+The [strategy API demo](apps/strategy_api/README.md#start-the-demo) shows the strategy's
+book, orders, balances and P&L in a browser.
 <!-- repo-description:end -->
 
 ## Licensing

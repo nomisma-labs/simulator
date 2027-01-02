@@ -3,4 +3,4 @@
 
 nom_lib(simulator_order_gateway IMPORT_STD
     MODULES order_gateway.cppm
-    PUBLIC_DEPS nom::simulator)
+    PUBLIC_DEPS nom::simulator_order_manager nom::sim_core)

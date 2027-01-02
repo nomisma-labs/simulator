@@ -4,4 +4,4 @@
 nom_lib(simulator_account_manager IMPORT_STD
     MODULES account_manager.cppm config.cppm
     SOURCES account_manager.cpp
-    PUBLIC_DEPS nom::app nom::simulator_order_manager)
+    PUBLIC_DEPS nom::app nom::simulator_order_manager Boost::headers)

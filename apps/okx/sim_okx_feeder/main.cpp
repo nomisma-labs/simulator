@@ -10,7 +10,7 @@ import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
-import nom.simulator;
+import nom.sim_core;
 
 struct app_config
 {

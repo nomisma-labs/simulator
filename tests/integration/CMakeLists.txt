@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Alexey Tkachenko
 # SPDX-License-Identifier: MIT
 
-if(TARGET sim_okx_feeder OR TARGET example_strategy OR TARGET sim_feeder)
+if(TARGET sim_okx_feeder OR TARGET example_strategy)
     find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
 endif()
 
@@ -17,11 +17,4 @@ if(TARGET example_strategy)
         COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/example_strategy_test.py
             $<TARGET_FILE:example_strategy>)
     set_tests_properties(simulator_example_strategy_replay PROPERTIES LABELS integration)
-endif()
-
-if(TARGET sim_feeder)
-    add_test(NAME simulator_sim_feeder
-        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/sim_feeder_test.py
-            $<TARGET_FILE:sim_feeder>)
-    set_tests_properties(simulator_sim_feeder PROPERTIES LABELS integration)
 endif()

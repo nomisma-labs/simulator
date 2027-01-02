@@ -3,4 +3,4 @@
 
 nom_lib(simulator_exchange_simulator IMPORT_STD
     MODULES exchange_simulator.cppm
-    PUBLIC_DEPS nom::simulator)
+    PUBLIC_DEPS nom::simulator_order_manager)

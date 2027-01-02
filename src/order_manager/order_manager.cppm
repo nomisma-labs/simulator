@@ -11,7 +11,7 @@ import std;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
-import nom.simulator;
+export import :order_events;
 
 export namespace nom
 {

@@ -9,7 +9,7 @@ import nom.app;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
-import nom.simulator;
+import nom.sim_core;
 
 import nom.account_manager;
 import nom.exchange_simulator;

@@ -3,4 +3,4 @@
 
 nom_lib(simulator_strategy IMPORT_STD
     MODULES strategy.cppm
-    PUBLIC_DEPS nom::simulator nom::simulator_order_manager)
+    PUBLIC_DEPS nom::simulator_order_manager)

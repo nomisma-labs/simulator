@@ -1,19 +1,23 @@
-# Market data delay channel
+# OKX replay and delayed market data
 
 <!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
 <!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
 
-## Purpose
+`sim_okx_feeder` replays OKX captures through the [delay channel][channel] in
+`nom.feed_handler`. The native book reflects exchange activity. The simulated
+book reflects the updates that have reached the strategy.
 
-[nom::sim::feed_delay_channel][channel] controls **when a strategy sees a market
-data update and which instrument it belongs to**. The native order book can
-already contain a change while the simulated book still shows the previous
-state. Reading the native book from the strategy would expose that change early.
+## Run
 
-The channel uses the recorded receive time as the delivery deadline. One
-circular buffer holds a header for each completed update. Another holds
-all pending book levels. A single timer serves both buffers across all
-symbols. Each callback delivers exactly one logical update.
+The [sample configuration][config] selects the first 20 records for BTC-USDT.
+From the simulator repository, run the following commands.
+
+```sh
+cmake --preset dev
+cmake --build --preset dev --target sim_okx_feeder
+export NOM_MD_DATA_DIR="$PWD/external/feed_handler/external/example_data"
+build/dev/bin/sim_okx_feeder --config build/dev/config/sim_okx_feeder/sim_okx_feeder.json
+```
 
 ## Example pipeline in `sim_okx_feeder`
 
@@ -200,19 +204,15 @@ timer that needs a specific symbol should call `get_sim_ob(id)`.
 
 ### Who advances time
 
-If `t` is in the past, [event_scheduler::update_time(t)][scheduler] returns
-`false` without changing the clock or pending timers. Otherwise it dispatches
-at most one timer strictly before `t` per call. [time_service][time] repeats
-the call after each dispatch until the clock reaches `t`.
-Equal deadlines use ascending scheduler slot ID. The channel
-keeps its own FIFO order and never polls the clock. An overdue deadline is
-clamped to the current time.
+The [time service][time] in `nom.sim_core` starts the clock on
+`nom::event::sim::started`. Each row advances the clock to its exchange
+timestamp. The [scheduler][scheduler] runs timers strictly before that time
+and keeps the clock unchanged for a late row.
 
-`feed_finished` marks the end of input. The relay skips the channel and
-routes it to `time_service` while deliveries may still be pending. The service
-advances one clock tick beyond `max(current_time(), last_recv_ts)`, saturating
-at the maximum timestamp. That includes timers due exactly at the cutoff and
-leaves later timers armed. The application calls `app_stop` after replay returns.
+The relay delivers `nom::event::sim::finished` directly to the time service.
+It runs timers through the later of `end_time` and the current simulation
+time, including updates due at the cutoff. The printer receives those
+updates before `run_feeder()` returns.
 
 ## Worked example with BTC and ETH
 
@@ -221,10 +221,9 @@ incoming ETH row can advance the clock far enough to deliver pending BTC
 updates. Using `feed_instrument()` during delivery would then clear or
 modify the ETH book with BTC levels.
 
-To reproduce this example, configure the [OKX application][config] with
-`okx_spot.BTC-USDT` and `okx_spot.ETH-USDT`. Point both feeds at the spot
-capture above. Times are milliseconds after 01:36:46 UTC on 8 December
-2026. The first five headers below are queued when the feeder selects
+This example uses `okx_spot.BTC-USDT` and `okx_spot.ETH-USDT` from the
+8 December spot capture listed above. Times are milliseconds after 01:36:46 UTC
+on that date. The first five headers below are queued when the feeder selects
 the last row. Both tickers arrived with older exchange times, so the
 clock is still at 307 ms.
 
@@ -308,19 +307,19 @@ above showed each book's latest delivered state at all 11,895 finishes.
 - [Multi-exchange test][multi-test] checks delivery while a second exchange
   advances the clock and the final book is still queued.
 
-[channel]: ../../src/simulator/feed_delay_channel.cppm
+[channel]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/docs/feed_handler/feed_delay_channel.md
 [app]: ../../apps/okx/sim_okx_feeder/main.cpp
 [config]: ../../apps/okx/sim_okx_feeder/config/sim_okx_feeder.json
-[multi]: sim_feed_handler_proposal.md
-[feeder]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/file_feeder.cppm
-[originator]: ../../src/simulator/time_originator.cppm
-[native]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/okx/okx_ob_builder.cppm
-[sim]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/ob/sim/sim_ob_builder.cppm
-[events]: https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/ob_events.cppm
-[store]: https://github.com/nomisma-labs/market/blob/master/src/market/instrument_store.cppm
-[scheduler]: ../../src/simulator/event_scheduler.cppm
-[time]: ../../src/simulator/time_service.cppm
-[channel-tests]: ../../tests/unit/feed_delay_channel/feed_delay_channel_test.cxx
-[clock-tests]: ../../tests/unit/time_service/time_service_test.cxx
+[multi]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/apps/sim_feeder/README.md#replay-assembly
+[feeder]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/src/feed_handler/sim/file_feeder.cppm
+[originator]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/src/feed_handler/sim/time_originator.cppm
+[native]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/src/feed_handler/okx/okx_ob_builder.cppm
+[sim]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/src/feed_handler/ob/sim/sim_ob_builder.cppm
+[events]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/src/feed_handler/ob_events.cppm
+[store]: https://github.com/nomisma-labs/market/blob/v0.1.1/src/market/instrument_store.cppm
+[scheduler]: https://github.com/nomisma-labs/sim_core/blob/v0.1.0/docs/sim_core/README.md#event-scheduler
+[time]: https://github.com/nomisma-labs/sim_core/blob/v0.1.0/docs/sim_core/README.md#simulation-lifecycle
+[channel-tests]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/tests/unit/feed_delay_channel/feed_delay_channel_test.cxx
+[clock-tests]: https://github.com/nomisma-labs/sim_core/blob/v0.1.0/tests/unit/time_service/time_service_test.cxx
 [replay-test]: ../../tests/integration/sim_okx_feeder_test.py
-[multi-test]: ../../tests/unit/feed_delay_channel/replay_test.cxx
+[multi-test]: https://github.com/nomisma-labs/feed_handler/blob/v0.18.0/tests/unit/feed_delay_channel/replay_test.cxx

@@ -5,7 +5,7 @@ module;
 
 #include <base/util/enum.h>
 
-export module nom.simulator:order_events;
+export module nom.order_manager:order_events;
 
 import std;
 import nom.core;

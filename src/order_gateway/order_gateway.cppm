@@ -9,8 +9,8 @@ export module nom.order_gateway;
 
 import std;
 import nom.core;
-import nom.feed_handler;
-import nom.simulator;
+import nom.order_manager;
+import nom.sim_core;
 
 export namespace nom::sim
 {
@@ -96,7 +96,7 @@ export namespace nom::sim
             responses_.push(nom::ctx(this).current_time(), report);
         }
 
-        void on_response(const event::sim::feed_finished& event)
+        void on_response(const event::sim::finished& event)
         {
             // The time service delivers final market data through the cutoff and advances one tick past it.
             relay::pass_response(this, event);

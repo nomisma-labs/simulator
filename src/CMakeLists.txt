@@ -3,7 +3,6 @@
 #
 # One subdirectory per library (docs/kit/howto.md#a-library).
 
-add_subdirectory(simulator)
 add_subdirectory(order_manager)
 add_subdirectory(account_manager)
 add_subdirectory(order_gateway)
@@ -11,6 +10,6 @@ add_subdirectory(exchange_simulator)
 add_subdirectory(strategy)
 
 nom_install_package(
-    TARGETS simulator simulator_order_manager simulator_order_gateway
+    TARGETS simulator_order_manager simulator_order_gateway
         simulator_account_manager simulator_exchange_simulator simulator_strategy
-    DEPENDENCIES "nom_core 0.9.1" "feed_handler 0.17.1" Boost)
+    DEPENDENCIES "nom_core 0.9.1" "feed_handler 0.18.0" Boost)

@@ -4,10 +4,4 @@
 nom_app(sim_okx_feeder
     IMPORT_STD
     SOURCES main.cpp
-    DEPS nom::app nom::core nom::feed_handler nom::market nom::simulator)
-
-
-#set_property(
-#    TARGET simulator sim_okx_feeder
-#    PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
-#)
+    DEPS nom::app nom::core nom::feed_handler nom::market nom::sim_core)

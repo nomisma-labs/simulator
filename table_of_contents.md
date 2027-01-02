@@ -13,22 +13,22 @@
 
 ### [docs/README.md](docs/README.md)
 
-## Multi-exchange replay
+## Strategy API demo
 
-### [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
+### [apps/strategy_api/README.md](apps/strategy_api/README.md)
 
-- [Run the example](docs/simulator/sim_feed_handler_proposal.md#run-the-example)
-- [Routing designs](docs/simulator/sim_feed_handler_proposal.md#routing-designs)
-  - [Option 1 — Route by type in one assembly](docs/simulator/sim_feed_handler_proposal.md#option-1--route-by-type-in-one-assembly)
-  - [Option 2 — Register child feeds with one replay source](docs/simulator/sim_feed_handler_proposal.md#option-2--register-child-feeds-with-one-replay-source)
-- [Replay configuration and timing](docs/simulator/sim_feed_handler_proposal.md#replay-configuration-and-timing)
-- [Delayed delivery](docs/simulator/sim_feed_handler_proposal.md#delayed-delivery)
+- [Start the demo](apps/strategy_api/README.md#start-the-demo)
+- [Build and run](apps/strategy_api/README.md#run)
+- [Web client](apps/strategy_api/README.md#web-client)
+- [Stream contract](apps/strategy_api/README.md#stream-contract)
+- [Control contract](apps/strategy_api/README.md#control-contract)
+- [Checks](apps/strategy_api/README.md#checks)
 
 ## Market data delivery
 
 ### [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md)
 
-- [Purpose](docs/simulator/md_delay_channel.md#purpose)
+- [Run the OKX replay](docs/simulator/md_delay_channel.md#run)
 - [Example pipeline in sim_okx_feeder](docs/simulator/md_delay_channel.md#example-pipeline-in-sim_okx_feeder)
 - [Batch one logical update](docs/simulator/md_delay_channel.md#batch-one-logical-update)
 - [Two circular buffers, one delivery order](docs/simulator/md_delay_channel.md#two-circular-buffers-one-delivery-order)
@@ -135,14 +135,10 @@
 
 ## Summary
 
-The simulated exchange and the strategy can see different books at the same
-instant. The `sim_feeder` application in
-[apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) merges captures from
-multiple exchanges in receive-time order. The delay channel in
-[src/simulator/feed_delay_channel.cppm](src/simulator/feed_delay_channel.cppm)
-delivers updates to the strategy at their recorded receive times. The paper
-trading example in [apps/example_strategy/main.cpp](apps/example_strategy/main.cpp)
-adds a separate delay for orders traveling back to the exchange.
+The [strategy demo](apps/strategy_api/README.md) shows the book and orders
+visible to a strategy. The [paper trading example](apps/example_strategy/main.cpp)
+also simulates how long orders and execution reports take to travel between
+the strategy and the exchange.
 
 ### Document summaries
 
@@ -152,10 +148,8 @@ adds a separate delay for orders traveling back to the exchange.
 - [docs/README.md](docs/README.md)
   links to the guides on multi-exchange replay, delayed market data, paper
   trading and shared development tools.
-- [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md)
-  compares routing records by type in a single assembly with registering a
-  callback for each exchange. It explains how `nom::sim::feed_handler` matches
-  streams to child feeds and how the simulator delays delivery.
+- [apps/strategy_api/README.md](apps/strategy_api/README.md)
+  covers the demo launcher, browser controls, WebSocket API and tests.
 - [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md)
   explains why a complete book update travels as a batch and how pending events retain their
   instrument. The BTC and ETH example shows what happens when a different instrument advances
@@ -206,7 +200,7 @@ adds a separate delay for orders traveling back to the exchange.
 | Topic | Question to answer | Starting points |
 | --- | --- | --- |
 | [Getting started](#getting-started) | Where can I build the simulator and choose a replay example? | [README.md](README.md), [docs/README.md](docs/README.md) |
-| [Multi-exchange replay](#multi-exchange-replay) | How does `sim_feeder` route records to the right exchange while preserving replay order? | [docs/simulator/sim_feed_handler_proposal.md](docs/simulator/sim_feed_handler_proposal.md) |
+| [Strategy API demo](#strategy-api-demo) | How do I monitor and control the replay? | [apps/strategy_api/README.md](apps/strategy_api/README.md) |
 | [Market data delivery](#market-data-delivery) | Which instrument and book can a strategy see when a delayed update arrives? | [docs/simulator/md_delay_channel.md](docs/simulator/md_delay_channel.md) |
 | [Orders and executions](#orders-and-executions) | Which book determines the fill price, and when does the strategy learn the result? | [docs/simulator/paper_trading.md](docs/simulator/paper_trading.md) |
 
@@ -214,12 +208,3 @@ The [working notes](#working-notes) cover pending updates to the paper trading g
 For release notes and contributor instructions, see
 [Repository reference](#repository-reference). The [shared kit](#shared-kit) covers
 building, testing and maintaining a Nomisma project.
-
-## Proposed changes to the structure
-
-- Add a short comparison of the replay examples to [docs/README.md](docs/README.md).
-  Show when the single-exchange pipeline in
-  [apps/okx/sim_okx_feeder/main.cpp](apps/okx/sim_okx_feeder/main.cpp) is enough
-  and how [apps/sim_feeder/main.cpp](apps/sim_feeder/main.cpp) uses
-  [nom::sim::feed_handler](https://github.com/nomisma-labs/feed_handler/blob/master/src/feed_handler/sim/sim_feed_handler.cppm)
-  to route several markets through one delay channel.

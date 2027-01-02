@@ -7,7 +7,7 @@ import std;
 import nom.core;
 import nom.feed_handler;
 import nom.market;
-import nom.simulator;
+import nom.sim_core;
 import nom.account_manager;
 import nom.order_manager;
 import nom.order_gateway;
@@ -115,7 +115,7 @@ TEST_CASE("An in-flight order crosses its own instrument's native book at arriva
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto id = ctx.place_limit(btc, side::buy, ob::price{100}, ob::qty{2});
     const auto& account = ctx.account(btc);
     CHECK(account.quote.locked == 200);
@@ -153,7 +153,7 @@ TEST_CASE("A taker trade spends its quantity once in FIFO order and a partial fi
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto first = ctx.place_limit(btc, side::buy, ob::price{100}, ob::qty{2});
     const auto second = ctx.place_limit(btc, side::buy, ob::price{100}, ob::qty{2});
     ctx.update_time(start + 9us);
@@ -192,7 +192,7 @@ TEST_CASE("An execution can beat a cancellation in transit")
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto id = ctx.place_limit(btc, side::sell, ob::price{101}, ob::qty{2});
     const auto& account = ctx.account(btc);
     CHECK(account.base.locked == 2);
@@ -221,7 +221,7 @@ TEST_CASE("Zero latency still queues placement and cancellation before callbacks
 {
     relay<simulation> app{settings{{{0}, {0}}}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto id = ctx.place_limit(btc, side::buy, ob::price{100}, ob::qty{1});
     REQUIRE(ctx.cancel_order(id));
     CHECK(ctx.updates.empty());
@@ -238,7 +238,7 @@ TEST_CASE("An unchanged native level cannot fill two orders beyond its displayed
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto first = ctx.place_limit(btc, side::buy, ob::price{103}, ob::qty{4});
     const auto second = ctx.place_limit(btc, side::buy, ob::price{103}, ob::qty{3});
     ctx.update_time(start + 9us);
@@ -258,12 +258,12 @@ TEST_CASE("The final order receives its rejection for an empty book before repla
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     ctx.books[btc.id].clear();
     const auto id = ctx.place_limit(btc, side::buy, ob::price{100}, ob::qty{1});
     auto later = ctx.create_timer();
     later.arm_at(start + 9us);
-    app.respond(event::sim::feed_finished{start});
+    app.respond(event::sim::finished{start});
     REQUIRE(ctx.updates.size() == 1);
     CHECK(ctx.updates.front().value.state == order_state::rejected);
     CHECK_FALSE(ctx.find_order(id));
@@ -279,7 +279,7 @@ TEST_CASE("Unfunded orders are rejected locally before the gateway can spend res
     config.account_manager.balances.at(symbol{"okx_spot.BTC-USDT"}) = {"BTC", "USDT", {0}, {102}};
     relay<simulation> app{config};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto& account = ctx.account(btc);
     const auto reject = [&](side direction, int price, int qty = 1)
     {
@@ -323,7 +323,7 @@ TEST_CASE("Inventory P&L uses the first and last valid midpoints of its own inst
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     const auto& account = ctx.account(btc);
     auto& book = ctx.books[btc.id];
 
@@ -351,7 +351,7 @@ TEST_CASE("A sell limit sweeps native bids only through its limit, then rests ah
 {
     relay<simulation> app{settings{}};
     auto& ctx = app.ctx();
-    app.respond(event::sim::feed_started{start});
+    app.respond(event::sim::started{start});
     auto& book = ctx.books[btc.id];
     book.bids.push_back(*book.construct(ob::price{97}, ob::qty{2}));
     book.bids.push_back(*book.construct(ob::price{96}, ob::qty{3}));

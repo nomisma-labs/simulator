@@ -4,7 +4,7 @@
 nom_app(poc_server IMPORT_STD BUILD_FOR complete
     SOURCES main.cpp telemetry.cpp websocket.cpp control.cpp
     DEPS nom::simulator_strategy_wire Boost::headers
-        nom::app nom::core nom::feed_handler nom::market nom::simulator
+        nom::app nom::core nom::feed_handler nom::market nom::sim_core
         nom::simulator_order_manager nom::simulator_account_manager nom::simulator_order_gateway
         nom::simulator_exchange_simulator)
 if(TARGET poc_server)

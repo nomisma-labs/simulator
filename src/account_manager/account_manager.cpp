@@ -14,7 +14,6 @@ import nom.core;
 import nom.feed_handler;
 import nom.market;
 import nom.order_manager;
-import nom.simulator;
 import :config;
 
 namespace nom::sim

@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from sim_feeder_test import okx_message, write_capture
 from sim_okx_feeder_test import record
 
 
@@ -31,8 +30,8 @@ def check_perp_feeds(binary, session):
     okx, htx, crypto = "okx_perp.BTC-USDT-SWAP", "htx_perp.BTC-USDT", "crypto_com_perp.BTCUSD-PERP"
     ts = 3_610_000
     snapshots = {
-        okx: okx_message("books", [{"ts": str(ts), "bids": [["100", "2"]], "asks": [["101", "3"]]}],
-                         inst_id="BTC-USDT-SWAP", action="snapshot"),
+        okx: json.dumps({"arg": {"channel": "books", "instId": "BTC-USDT-SWAP"}, "action": "snapshot",
+                         "data": [{"ts": str(ts), "bids": [["100", "2"]], "asks": [["101", "3"]]}]}),
         htx: json.dumps({"ch": "market.BTC-USDT.depth.step0",
                          "tick": {"ts": ts, "bids": [[110, 2]], "asks": [[111, 3]]}}),
         crypto: json.dumps({"result": {"channel": "book", "instrument_name": "BTCUSD-PERP", "data": [
@@ -41,9 +40,11 @@ def check_perp_feeds(binary, session):
     }
     assert {i["symbol"] for i in config["instruments"]} == snapshots.keys()
     for symbol, payload in snapshots.items():
-        exchange = symbol.split(".", 1)[0]
+        exchange, name = symbol.split(".", 1)
         folder = session / Path(config["sim_feed_handler"][exchange][symbol]).name
-        write_capture(folder, {symbol: [(ts * 1000 + 1000, payload)]})
+        (folder / "meta").mkdir(parents=True)
+        (folder / "meta/index.json").write_text(json.dumps({"files": [{"symbol": name, "path": "snapshot.dat"}]}))
+        (folder / "snapshot.dat").write_text(f"{ts * 1000 + 1000} {payload}\n")
 
     env = {**os.environ, "NOM_MD_DATA_DIR": str(session)}
     command = [binary, "--config", path]
