@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Alexey Tkachenko -->
+<!-- SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#112c33">
+  <title>Strategy monitor · Nomisma</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="bar wrap">
+      <span class="brand"><i></i>Nomisma</span>
+      <span class="title">Strategy monitor</span>
+      <span class="connection" role="status" id="connection">Connecting</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="heading" aria-label="Strategy">
+      <div>
+        <div class="eyebrow"><span id="venue">Market</span><span>Simulated session</span></div>
+        <div class="instrument"><h1 id="symbol">Waiting for strategy</h1><span id="status" hidden></span></div>
+      </div>
+      <div class="clock">
+        <div class="label">Book time <span>UTC</span></div>
+        <div><span id="date"></span> <time id="time">—</time></div>
+      </div>
+    </section>
+    <p id="notice" role="status" hidden></p>
+    <section class="panel overview" aria-label="Account summary">
+      <div><span>Total P&amp;L</span><strong id="pnl">—</strong> <small id="pnl-unit"></small></div>
+      <div><span>Account equity</span><strong id="equity">—</strong> <small id="equity-unit"></small></div>
+      <div><span>Cash balance</span><strong id="cash">—</strong> <small id="cash-unit"></small></div>
+      <div><span>Net position</span><strong id="position">—</strong> <small id="position-unit"></small></div>
+    </section>
+    <div class="layout">
+      <section class="panel market" aria-label="Market price">
+        <div class="metrics">
+          <div><span>Mid-price</span><strong id="mid">—</strong></div>
+          <div><span>Best bid</span><strong class="bid" id="bid">—</strong></div>
+          <div><span>Best ask</span><strong class="ask" id="ask">—</strong></div>
+          <div><span>Spread</span><strong id="spread">—</strong></div>
+        </div>
+        <div class="panel-head">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17l6-7 5 4 8-10M2 21h20"/></svg>Mid-price history</h2>
+          <div class="ranges" role="group" aria-label="Time range">
+            <button data-range="10" aria-pressed="false">10s</button>
+            <button data-range="30" aria-pressed="false">30s</button>
+            <button data-range="60" aria-pressed="true">1m</button>
+          </div>
+        </div>
+        <div class="chart">
+          <canvas id="chart" role="img" aria-label="Mid-price over simulated time"></canvas>
+          <output id="tip" hidden></output>
+          <p class="empty" id="chart-empty">Waiting for quotes</p>
+        </div>
+      </section>
+
+      <section class="panel book" aria-labelledby="depth-title">
+        <div class="panel-head">
+          <h2 id="depth-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h8M14 5h8M4 10h6M14 10h5M1 15h9M14 15h8M6 20h4M14 20h6"/></svg>Order book</h2>
+          <span class="meta" id="depth">—</span>
+        </div>
+        <div class="ladder">
+          <table>
+            <thead><tr><th>Size</th><th class="bid">Bid</th><th class="ask">Ask</th><th>Size</th></tr></thead>
+            <tbody id="levels"></tbody>
+          </table>
+          <p class="empty" id="book-empty">Waiting for a book</p>
+        </div>
+      </section>
+
+      <section class="panel flow" aria-labelledby="flow-title">
+        <div class="panel-head">
+          <h2 id="flow-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Order flow</h2>
+          <select id="filter" aria-label="Filter execution reports">
+            <option value="">All events</option>
+            <option value="accepted">Accepted</option>
+            <option value="fill">Fills</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="rejected">Rejected</option>
+            <option value="cancelRejected">Cancel rejected</option>
+          </select>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Recent execution reports, newest first">
+          <table>
+            <thead><tr>
+              <th>Seq</th><th>Time <small>UTC</small></th><th>Event</th><th>Order ID</th><th>Side</th>
+              <th>Price</th><th>Size</th><th>Remaining</th><th aria-label="Details"></th>
+            </tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+          <p class="empty" id="flow-empty">No order events yet</p>
+        </div>
+        <div class="flow-foot"><span id="window">Latest reports</span><span id="missing" hidden></span></div>
+      </section>
+      <section class="panel controls" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <h2 id="controls-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Strategy controls</h2>
+        </div>
+        <div class="actions">
+          <button id="start" type="button" disabled>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l10 6-10 6z"/></svg>Start strategy
+          </button>
+          <button id="stop" type="button" disabled>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1.5"/></svg>Stop strategy
+          </button>
+        </div>
+        <p id="feedback" role="status">Waiting for strategy.</p>
+        <h3>Account balances</h3>
+        <table aria-label="Account balances">
+          <thead><tr><th>Asset</th><th>Available</th><th>Locked</th><th>Total</th></tr></thead>
+          <tbody>
+            <tr><th id="base-asset">—</th><td id="base-available">—</td><td id="base-locked">—</td><td id="base-total">—</td></tr>
+            <tr><th id="quote-asset">—</th><td id="quote-available">—</td><td id="quote-locked">—</td><td id="quote-total">—</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+    <footer class="meta"><span>Run <b id="run">—</b></span><span>Revision <b id="revision">—</b></span>
+      <span>Last order sequence <b id="seq">—</b></span></footer>
+    <noscript>Enable JavaScript to display the strategy stream.</noscript>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="panel-head">
+      <h2 id="detail-title">Execution report</h2>
+      <form method="dialog"><button aria-label="Close report">×</button></form>
+    </div>
+    <dl id="fields"></dl>
+  </dialog>
+</body>
+</html>

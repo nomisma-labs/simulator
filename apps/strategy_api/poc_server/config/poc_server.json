@@ -1,0 +1,37 @@
+{
+    "port": 8766,
+    "log": {
+        "level": "warn"
+    },
+    "instruments": [
+        {
+            "symbol": "okx_perp.BTC-USDT-SWAP",
+            "tick_size": 0.1,
+            "lot_size": 0.01,
+            "min_ord_size": 0.01
+        }
+    ],
+    "sim_feed_handler": {
+        "run_speed": 1,
+        "stop_after": null,
+        "okx_perp": {
+            "okx_perp.BTC-USDT-SWAP": "{jcfg:run-var NOM_MD_DATA_DIR}/okx-perp-20261224-063508-938"
+        }
+    },
+    "order_delay": {
+        "request_us": 1000,
+        "response_us": 1000
+    },
+    "account_manager": {
+        "reporting_asset": "USDT",
+        "conversion_rates": {},
+        "balances": {
+            "okx_perp.BTC-USDT-SWAP": {
+                "base_asset": "BTC",
+                "quote_asset": "USDT",
+                "base_balance": 0,
+                "quote_balance": 5000000
+            }
+        }
+    }
+}

@@ -4,6 +4,10 @@
 /.cache/
 __pycache__/
 *.pyc
+/apps/strategy_api/.venv/
+/apps/strategy_api/*.egg-info/
+/apps/strategy_api/build/
+/apps/strategy_api/dist/
 # Sandbox experiments stay in the clone; apps/sandbox/CMakeLists.txt builds whichever exist.
 /apps/sandbox/*/
 /review.md

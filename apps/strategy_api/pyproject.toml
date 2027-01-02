@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Alexey Tkachenko
+# SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nomisma-strategy-api"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pycapnp==2.3.0",
+    "websockets==17.4",
+]
+
+[project.scripts]
+web_client = "strategy_api.web_client.__main__:main"
+
+[tool.setuptools]
+packages = ["strategy_api", "strategy_api.web_client"]
+package-dir = { strategy_api = "." }
+
+[tool.setuptools.package-data]
+strategy_api = ["strategy.capnp"]
+"strategy_api.web_client" = ["static/*.html", "static/*.css", "static/*.js"]
