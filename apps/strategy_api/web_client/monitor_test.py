@@ -40,10 +40,25 @@ class MonitorTest(unittest.TestCase):
         self.assertEqual((view["mid"], view["spread"]), ("47785.305", "0.01"))
         self.assertEqual(view["bids"][0]["quantity"], "1.20")
         view = self.monitor.receive(frame(3, bookTimeUs=200_000, lastOrderSeq=1))
-        self.assertEqual(view["history"], [[200_000, "47785.305"]])
+        self.assertEqual(view["history"], [[200_000, "47785.305", None]])
         view = self.monitor.receive(frame(4, lastOrderSeq=1, status="nonTradable", asks=[]))
         self.assertEqual((view["asks"], view["mid"], view["spread"]), ([], None, None))
-        self.assertEqual(view["history"][-1], [400_000, None])
+        self.assertEqual(view["history"][-1], [400_000, None, None])
+
+    def test_pnl_and_price_share_book_time(self):
+        first = self.monitor.receive(frame(1, pnl="0"))
+        updated = self.monitor.receive(frame(2, bookTimeUs=100_000, pnl="-0.0005"))
+        self.assertEqual(first["history"], [[100_000, "47785.305", "0"]])
+        self.assertEqual(updated["history"], [[100_000, "47785.305", "-0.0005"]])
+        self.monitor.receive(frame(3, status="stopped", asks=[], pnl="1.2500"))
+        view = self.monitor.receive(frame(4, status="stopped"))
+        self.assertEqual(view["history"], [
+            [100_000, "47785.305", "-0.0005"],
+            [300_000, None, "1.2500"],
+            [400_000, "47785.305", None],
+        ])
+        reset = self.monitor.receive(frame(1, runId=42))
+        self.assertEqual(reset["history"], [[100_000, "47785.305", None]])
 
     def test_reconnect_overlap_gaps_and_run_reset(self):
         self.monitor.receive(frame(10, [7, 8]))

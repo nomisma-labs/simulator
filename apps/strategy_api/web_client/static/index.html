@@ -38,15 +38,16 @@
       <div><span>Net position</span><strong id="position">—</strong> <small id="position-unit"></small></div>
     </section>
     <div class="layout">
-      <section class="panel market" aria-label="Market price">
+      <section class="panel market" aria-label="Market price and strategy P&amp;L">
         <div class="metrics">
           <div><span>Mid-price</span><strong id="mid">—</strong></div>
           <div><span>Best bid</span><strong class="bid" id="bid">—</strong></div>
           <div><span>Best ask</span><strong class="ask" id="ask">—</strong></div>
           <div><span>Spread</span><strong id="spread">—</strong></div>
         </div>
-        <div class="panel-head">
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17l6-7 5 4 8-10M2 21h20"/></svg>Mid-price history</h2>
+        <div class="panel-head chart-head">
+          <div class="series price-key"><h2>Mid-price</h2><small id="price-unit"></small></div>
+          <div class="series pnl-key">P&amp;L<small id="chart-pnl-unit"></small></div>
           <div class="ranges" role="group" aria-label="Time range">
             <button data-range="10" aria-pressed="false">10s</button>
             <button data-range="30" aria-pressed="false">30s</button>
@@ -54,9 +55,13 @@
           </div>
         </div>
         <div class="chart">
-          <canvas id="chart" role="img" aria-label="Mid-price over simulated time"></canvas>
-          <output id="tip" hidden></output>
-          <p class="empty" id="chart-empty">Waiting for quotes</p>
+          <canvas id="chart" role="img" aria-label="Mid-price on the left axis and P&amp;L on the right over simulated time"></canvas>
+          <output id="tip" hidden>
+            <span id="tip-time"></span>
+            <span class="price-key">Mid-price</span><b id="tip-mid"></b>
+            <span class="pnl-key">P&amp;L</span><b id="tip-pnl"></b>
+          </output>
+          <p class="empty" id="chart-empty">Waiting for market and account data</p>
         </div>
       </section>
 

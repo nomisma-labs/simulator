@@ -64,8 +64,14 @@ class Monitor:
         mid, spread = quotes(view["bids"], view["asks"])
         time_us = view["bookTimeUs"]
         history = previous.get("history", [])
-        if time_us and (not history or history[-1][0] != time_us):
-            history = [*history[-(HISTORY_LIMIT - 1):], [time_us, mid]]
+        if time_us:
+            point = [time_us, mid, view["pnl"] or None]
+            # Fills can change P&L before the next book arrives.
+            if history and history[-1][0] == time_us:
+                if history[-1] != point:
+                    history = [*history[:-1], point]
+            else:
+                history = [*history[-(HISTORY_LIMIT - 1):], point]
 
         view.update(orders=orders[-ORDER_LIMIT:], missingOrders=missing,
                     mid=mid, spread=spread, history=history)

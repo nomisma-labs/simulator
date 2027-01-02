@@ -160,6 +160,28 @@ const ctx = chart.getContext("2d");
 let range = 60;
 let pointer = null;
 
+const chartStyle = getComputedStyle(chart);
+const priceColor = chartStyle.getPropertyValue("--green");
+const pnlColor = chartStyle.getPropertyValue("--pnl");
+const intervals = 6;
+
+// The scales share horizontal grid lines, but each has its own units and tick size.
+function axis(samples, column, color, flatSpan) {
+  const values = samples.map(row => row[column]).filter(value => value != null).map(Number);
+  if (!values.length) return null;
+  const low = Math.min(...values), high = Math.max(...values);
+  const target = (high - low || flatSpan) / (intervals - 1);
+  const exponent = Math.floor(Math.log10(target));
+  const unit = 10 ** exponent;
+  const factor = [1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].find(n => n * unit >= target);
+  const step = factor * unit;
+  const first = Math.round((low + high) / (2 * step)) - intervals / 2;
+  const digits = Math.max(2, -exponent + (Number.isInteger(factor) ? 0 : 1));
+  const labels = Array.from({length: intervals + 1}, (_, i) => decimal(((first + i) * step).toFixed(digits)));
+  const width = Math.ceil(Math.max(...labels.map(label => ctx.measureText(label).width))) + 10;
+  return {column, color, labels, width, first, step};
+}
+
 function drawHistory() {
   const width = chart.clientWidth;
   const height = chart.clientHeight;
@@ -175,37 +197,41 @@ function drawHistory() {
   const history = latest?.history || [];
   const end = history.at(-1)?.[0];
   const samples = history.filter(([time]) => time >= end - range * 1e6);
-  const prices = samples.filter(([, price]) => price !== null).map(([, price]) => Number(price));
-  byId("chart-empty").hidden = prices.length > 0;
-  if (!prices.length) return;
+  ctx.font = "11px Arial, sans-serif";
+  ctx.textBaseline = "middle";
+  const price = axis(samples, 1, priceColor, .2);
+  const pnl = axis(samples, 2, pnlColor, .02);
+  byId("chart-empty").hidden = !!(price || pnl);
+  if (!price && !pnl) return;
 
   const start = samples[0][0];
-  const low = Math.min(...prices);
-  const high = Math.max(...prices);
-  const padding = Math.max((high - low) * .15, .1);
-  const span = high - low + 2 * padding;
-  const left = 65, right = width - 10, top = 12, bottom = height - 27;
-  const x = time => left + (time - start) / (end - start || 1) * (right - left);
-  const y = price => top + (high + padding - price) / span * (bottom - top);
+  const left = price?.width ?? 8, right = width - (pnl?.width ?? 8);
+  const top = 10, bottom = height - 27;
+  const x = time => end === start ? right : left + (time - start) / (end - start) * (right - left);
+  const gridY = i => bottom - i / intervals * (bottom - top);
+  const y = (axis, value) => gridY((value - axis.first * axis.step) / axis.step);
+
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= intervals; ++i) {
+    const py = gridY(i);
+    ctx.strokeStyle = pnl && pnl.first + i === 0 ? "#d2caed" : "#e3ebec";
+    ctx.beginPath();
+    ctx.moveTo(left, py);
+    ctx.lineTo(right, py);
+    ctx.stroke();
+    if (price) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = price.color;
+      ctx.fillText(price.labels[i], left - 9, py);
+    }
+    if (pnl) {
+      ctx.textAlign = "left";
+      ctx.fillStyle = pnl.color;
+      ctx.fillText(pnl.labels[i], right + 9, py);
+    }
+  }
 
   ctx.fillStyle = "#647a80";
-  ctx.strokeStyle = "#e3ebec";
-  ctx.lineWidth = 1;
-  ctx.textBaseline = "middle";
-  ctx.font = "11px Arial, sans-serif";
-  ctx.textAlign = "right";
-  const unit = 10 ** Math.floor(Math.log10(span / 6));
-  const step = unit * [1, 2, 2.5, 5, 10].find(n => n * unit >= span / 6);
-  const first = Math.ceil((low - padding) / step);
-  for (let i = 0; i <= 6; ++i) {
-    const price = step * (first + i);
-    if (price > high + padding) break;
-    ctx.fillText(decimal(price.toFixed(2)), left - 9, y(price));
-    ctx.beginPath();
-    ctx.moveTo(left, y(price));
-    ctx.lineTo(right, y(price));
-    ctx.stroke();
-  }
   const ticks = Math.min(6, Math.floor((right - left) / 83), Math.floor((end - start) / 1e6));
   for (let i = 0; i <= ticks; ++i) {
     const time = Math.round(start + i * (end - start) / (ticks || 1));
@@ -213,34 +239,51 @@ function drawHistory() {
     ctx.fillText(utc(time).slice(11, 19), ticks ? x(time) : right, bottom + 17);
   }
 
-  // Draw only observed book samples. A missing two-sided quote breaks the line.
   const area = ctx.createLinearGradient(0, top, 0, bottom);
-  area.addColorStop(0, "#13b98a40");
+  area.addColorStop(0, "#13b98a35");
   area.addColorStop(1, "#13b98a04");
-  ctx.strokeStyle = "#00866a";
+  const series = [price, pnl].filter(Boolean);
   ctx.lineWidth = 2;
   ctx.lineJoin = "round";
-  let firstX;
-  for (let i = 0; i < samples.length; ++i) {
-    const [time, price] = samples[i];
-    if (price === null) continue;
-    if (firstX === undefined) {
-      firstX = x(time);
-      ctx.beginPath();
-      ctx.moveTo(firstX, y(price));
-    } else {
-      ctx.lineTo(x(time), y(samples[i - 1][1]));
-    }
-    ctx.lineTo(x(time), y(price));
-    if (samples[i + 1]?.[1] == null) {
-      ctx.stroke();
-      ctx.lineTo(x(time), bottom);
-      ctx.lineTo(firstX, bottom);
-      ctx.fillStyle = area;
-      ctx.fill();
-      firstX = undefined;
+  for (const line of series) {
+    ctx.strokeStyle = line.color;
+    ctx.setLineDash(line === pnl ? [6, 3] : []);
+    let firstX;
+    // A missing observation breaks only its own series.
+    for (let i = 0; i < samples.length; ++i) {
+      const value = samples[i][line.column];
+      if (value == null) continue;
+      const px = x(samples[i][0]);
+      if (firstX === undefined) {
+        if (samples[i + 1]?.[line.column] == null) {
+          // Preserve a single observation between gaps.
+          ctx.fillStyle = line.color;
+          ctx.beginPath();
+          ctx.arc(px, y(line, value), 2, 0, 2 * Math.PI);
+          ctx.fill();
+          continue;
+        }
+        firstX = px;
+        ctx.beginPath();
+        ctx.moveTo(px, y(line, value));
+      } else {
+        ctx.lineTo(px, y(line, samples[i - 1][line.column]));
+        ctx.lineTo(px, y(line, value));
+      }
+      if (samples[i + 1]?.[line.column] == null) {
+        ctx.stroke();
+        if (line === price) {
+          ctx.lineTo(px, bottom);
+          ctx.lineTo(firstX, bottom);
+          ctx.fillStyle = area;
+          ctx.fill();
+        }
+        firstX = undefined;
+      }
     }
   }
+  ctx.setLineDash([]);
+
   let point = samples.at(-1);
   if (pointer !== null) {
     point = samples.reduce((a, b) => Math.abs(x(a[0]) - pointer) < Math.abs(x(b[0]) - pointer) ? a : b);
@@ -253,14 +296,19 @@ function drawHistory() {
     ctx.lineTo(px, bottom);
     ctx.stroke();
     ctx.setLineDash([]);
-    tip.textContent = utc(point[0]).slice(11, 23) + " · " + decimal(point[1]);
+    byId("tip-time").textContent = utc(point[0]).slice(11, 23) + " UTC";
+    byId("tip-mid").textContent = point[1] == null ? "—" : decimal(point[1]) + " " + latest.account.quote.asset;
+    byId("tip-pnl").textContent = point[2] == null ? "—"
+      : (point[2] > 0 ? "+" : "") + decimal(point[2]) + " " + latest.reportingAsset;
     tip.hidden = false;
-    tip.style.left = Math.max(0, Math.min(px + 10, width - tip.offsetWidth)) + "px";
+    const offset = px + 10 + tip.offsetWidth <= width ? px + 10 : px - 10 - tip.offsetWidth;
+    tip.style.left = Math.max(0, offset) + "px";
   }
-  if (point[1] !== null) {
+  for (const line of series) {
+    if (point[line.column] == null) continue;
     ctx.beginPath();
-    ctx.arc(x(point[0]), y(point[1]), 4, 0, 2 * Math.PI);
-    ctx.fillStyle = "#00866a";
+    ctx.arc(x(point[0]), y(line, point[line.column]), 4, 0, 2 * Math.PI);
+    ctx.fillStyle = line.color;
     ctx.fill();
     ctx.strokeStyle = "white";
     ctx.lineWidth = 1.5;
@@ -269,11 +317,20 @@ function drawHistory() {
 }
 
 new ResizeObserver(drawHistory).observe(chart);
-chart.onpointermove = e => { pointer = e.offsetX; drawHistory(); };
-chart.onpointerleave = () => { pointer = null; drawHistory(); };
+function clearPointer() {
+  if (pointer === null) return;
+  pointer = null;
+  drawHistory();
+}
+chart.onpointerdown = chart.onpointermove = e => { pointer = e.offsetX; drawHistory(); };
+chart.onpointercancel = clearPointer;
+chart.onpointerleave = e => { if (e.pointerType !== "touch") clearPointer(); };
+// Keep a tapped value visible after the finger lifts, until the next tap outside.
+document.addEventListener("pointerdown", e => { if (e.target !== chart) clearPointer(); });
 const ranges = document.querySelectorAll("[data-range]");
 for (const button of ranges) {
   button.onclick = () => {
+    pointer = null;
     range = Number(button.dataset.range);
     for (const other of ranges) other.setAttribute("aria-pressed", String(other === button));
     drawHistory();
@@ -293,6 +350,8 @@ function renderAccount({account, equity, pnl, reportingAsset}) {
   metric("equity", equity, reportingAsset);
   metric("position", account.base.total, account.base.asset);
   metric("cash", account.quote.total, account.quote.asset);
+  byId("price-unit").textContent = account.quote.asset;
+  byId("chart-pnl-unit").textContent = reportingAsset;
   byId("pnl").className = pnl > 0 ? "bid" : pnl < 0 ? "ask" : "";
   if (pnl > 0) byId("pnl").textContent = "+" + byId("pnl").textContent;
   for (const side of ["base", "quote"]) {
@@ -361,6 +420,7 @@ function render(view) {
   latest = view;
   const changed = previous?.runId !== view.runId;
   if (changed) {
+    pointer = null;
     const [venue, symbol] = view.symbol.split(".");
     byId("venue").textContent = symbol ? venue.replaceAll("_", " ") : "Market";
     byId("symbol").textContent = symbol || view.symbol;
@@ -389,7 +449,8 @@ function render(view) {
   renderBook(view);
   renderAccount(view);
   renderControls();
-  if (changed || previous.bookTimeUs !== view.bookTimeUs) drawHistory();
+  if (changed || previous.bookTimeUs !== view.bookTimeUs || previous.pnl !== view.pnl || previous.mid !== view.mid)
+    drawHistory();
 }
 
 const stream = new EventSource("/api/v1/stream");

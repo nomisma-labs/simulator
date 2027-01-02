@@ -109,9 +109,10 @@ the last snapshot visible after the replay ends and resets on a new `runId`.
   The balance table breaks down locked and available funds for each asset.
   The simulator uses spot-style balances even for this perpetual. Fees,
   funding, margin and contract multipliers are outside this model.
-- The chart shows the mid-price over the last 10, 30 or 60 seconds of simulated
-  book time, bounded by the latest 600 distinct samples. The book shows size
-  bars relative to the largest displayed level on either side.
+- The chart plots mid-price on the left axis and total P&L on the right. Both
+  use the same 10, 30 or 60 seconds of simulated book time. Hover over or tap
+  a point to see both values. A missing value leaves a gap in its line.
+- The book shows size bars relative to the largest displayed level on either side.
 - Order flow lists the latest 128 reports, newest first. Fill rows show fill price
   and size. Other rows show the original limit and size. Select a row to see all
   fields, including the delivery and exchange timestamps in UTC. The event
@@ -124,7 +125,10 @@ One Python process shares one streaming connection across browser tabs.
 It loads [strategy.capnp](strategy.capnp) with `pycapnp` and builds a bounded
 [view](web_client/monitor.py) in memory. The browser receives JSON snapshots
 through Server-Sent Events at `GET /api/v1/stream` (event `snapshot`).
-`GET /api/v1/snapshot` returns the same view once. HTTP binds to loopback.
+`GET /api/v1/snapshot` returns the same view once. The `history` field holds up
+to 600 distinct `[bookTimeUs, mid, pnl]` samples. The timestamp is in Unix
+microseconds. Mid-price and P&L are decimal strings or `null` if unavailable.
+A later snapshot for the same book time replaces the last sample. HTTP binds to loopback.
 The gateway accepts same-origin JSON at `POST /api/v1/commands`. Supply the
 current `runId` as a string, a unique `requestId` and `kind` set to
 `startStrategy` or `stopStrategy`. Only these two operations are exposed to the browser.

@@ -45,6 +45,7 @@ struct app_config
 };
 NOM_JCONFIG(app_config, port, log, instruments, sim_feed_handler, order_delay, account_manager)
 
+// TODO: Merge controlled_strategy with nom::strategy in src/strategy/strategy.cppm.
 // One instrument, one best-bid order. Control state belongs to the replay thread.
 template <typename Traits> struct controlled_strategy
 {
